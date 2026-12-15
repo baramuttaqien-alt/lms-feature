@@ -4,6 +4,7 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
+  "question_type",
   "question",
   "image",
   "column_break_q",
@@ -15,9 +16,25 @@
   "option_b",
   "column_break_opt",
   "option_c",
-  "option_d"
+  "option_d",
+  "section_break_more",
+  "correct_a",
+  "correct_b",
+  "correct_c",
+  "correct_d",
+  "accepted_answers"
  ],
  "fields": [
+  {
+   "fieldname": "question_type",
+   "fieldtype": "Select",
+   "label": "Question Type",
+   "options": "Single Choice\nTrue or False\nMultiple Answers\nShort Answer\nOrdering\nPoll",
+   "default": "Single Choice",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
   {
    "fieldname": "question",
    "fieldtype": "Small Text",
@@ -55,9 +72,11 @@
    "fieldtype": "Select",
    "label": "Correct Answer",
    "options": "A\nB\nC\nD",
-   "reqd": 1,
+   "reqd": 0,
    "in_list_view": 1,
-   "columns": 1
+   "columns": 1,
+   "depends_on": "eval:in_list([\"Single Choice\",\"True or False\"], doc.question_type)",
+   "description": "For Single Choice and True or False."
   },
   {
    "fieldname": "section_break_opt",
@@ -68,17 +87,19 @@
    "fieldname": "option_a",
    "fieldtype": "Data",
    "label": "Answer A",
-   "reqd": 1,
+   "reqd": 0,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "depends_on": "eval:doc.question_type!=\"Short Answer\""
   },
   {
    "fieldname": "option_b",
    "fieldtype": "Data",
    "label": "Answer B",
-   "reqd": 1,
+   "reqd": 0,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "depends_on": "eval:doc.question_type!=\"Short Answer\""
   },
   {
    "fieldname": "column_break_opt",
@@ -87,17 +108,54 @@
   {
    "fieldname": "option_c",
    "fieldtype": "Data",
-   "label": "Answer C"
+   "label": "Answer C",
+   "depends_on": "eval:doc.question_type!=\"Short Answer\""
   },
   {
    "fieldname": "option_d",
    "fieldtype": "Data",
-   "label": "Answer D"
+   "label": "Answer D",
+   "depends_on": "eval:doc.question_type!=\"Short Answer\""
+  },
+  {
+   "fieldname": "section_break_more",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "correct_a",
+   "fieldtype": "Check",
+   "label": "A is correct",
+   "depends_on": "eval:doc.question_type==\"Multiple Answers\""
+  },
+  {
+   "fieldname": "correct_b",
+   "fieldtype": "Check",
+   "label": "B is correct",
+   "depends_on": "eval:doc.question_type==\"Multiple Answers\""
+  },
+  {
+   "fieldname": "correct_c",
+   "fieldtype": "Check",
+   "label": "C is correct",
+   "depends_on": "eval:doc.question_type==\"Multiple Answers\""
+  },
+  {
+   "fieldname": "correct_d",
+   "fieldtype": "Check",
+   "label": "D is correct",
+   "depends_on": "eval:doc.question_type==\"Multiple Answers\""
+  },
+  {
+   "fieldname": "accepted_answers",
+   "fieldtype": "Small Text",
+   "label": "Accepted Answers",
+   "description": "One answer per line. Case, spaces and small typos are ignored.",
+   "depends_on": "eval:doc.question_type==\"Short Answer\""
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-15 17:30:00.000000",
+ "modified": "2026-12-15 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "LMS Feature",
  "name": "Live Quiz Question",

@@ -97,6 +97,37 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 .B { background: linear-gradient(160deg, #4d9bff, #1f4fd1); box-shadow: 0 8px 0 #163a99; }
 .C { background: linear-gradient(160deg, #ffd84d, #f0a400); box-shadow: 0 8px 0 #b37a00; color: var(--ink) !important; }
 .D { background: linear-gradient(160deg, #36d68e, #0f8a54); box-shadow: 0 8px 0 #0a5e39; }
+.tf-yes { background: linear-gradient(160deg, #36d68e, #0f8a54); box-shadow: 0 8px 0 #0a5e39; }
+.tf-no { background: linear-gradient(160deg, #ef4766, #a10f2c); box-shadow: 0 8px 0 #6e0a1e; }
+.qhint { display: flex; justify-content: center; gap: 10px; align-items: center; font-weight: 900; font-size: 18px; color: var(--muted); margin-top: -6px; }
+.qhint .tag { background: var(--maroon); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+.qhint .tag.gold { background: var(--gold); color: var(--ink); }
+.typebox { display: flex; align-items: center; justify-content: center; gap: 18px; background: #fff; border-radius: 28px; padding: 36px; font-size: 30px; font-weight: 900; color: var(--maroon); box-shadow: 0 18px 40px rgba(60,10,20,.1); }
+.typebox svg { width: 64px; height: 64px; }
+.answers.order .ans { min-height: 90px; }
+.split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; flex: 1; }
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.step { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 20px; padding: 12px 18px; font-size: 22px; font-weight: 900; box-shadow: 0 8px 20px rgba(0,0,0,.06); animation: slide .5s both cubic-bezier(.2,.9,.3,1.2); }
+.step b { width: 40px; height: 40px; border-radius: 50%; background: var(--maroon); color: #fff; display: grid; place-items: center; flex: none; }
+.tally { display: grid; grid-template-rows: 1fr 1fr; gap: 14px; }
+.tbox { border-radius: 26px; padding: 18px 22px; color: #fff; display: flex; flex-direction: column; gap: 10px; }
+.tbox .big { font-size: 48px; font-weight: 900; line-height: 1; }
+.tbox .lab { font-weight: 800; opacity: .9; }
+.tbox.right { background: linear-gradient(160deg, #36d68e, #0f8a54); }
+.tbox.wrong { background: linear-gradient(160deg, #ef4766, #a10f2c); }
+.groups { display: flex; flex-direction: column; gap: 10px; }
+.grow { display: grid; grid-template-columns: 1fr 260px; gap: 16px; align-items: center; background: #fff; border-radius: 20px; padding: 12px 18px; box-shadow: 0 8px 20px rgba(0,0,0,.06); animation: slide .5s both cubic-bezier(.2,.9,.3,1.2); }
+.grow.ok { box-shadow: inset 0 0 0 3px #0f8a54, 0 8px 20px rgba(0,0,0,.06); }
+.grow .t { font-size: 22px; font-weight: 900; display: flex; gap: 10px; align-items: center; }
+.grow .t .okmark { color: #0f8a54; }
+.grow .meter { height: 14px; background: var(--cream); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+.grow .meter i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ffd84d, #f0a400); transform-origin: left; animation: growx .8s both; }
+.grow.ok .meter i { background: linear-gradient(90deg, #36d68e, #0f8a54); }
+@keyframes growx { from { transform: scaleX(0); } }
+.accepted { background: #fff; border-radius: 20px; padding: 12px 18px; font-weight: 800; color: var(--muted); }
+.accepted b { color: #0f8a54; }
+.col.poll .label { outline: none; }
+.col.poll { opacity: 1; }
 
 /* review chart */
 .chart { flex: 1; display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 22px; align-items: end; min-height: 300px; }
@@ -186,13 +217,14 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 			<div class="answered"><span id="answered"></span><div class="bar"><i id="answeredBar" style="width:0"></i></div></div>
 		</div>
 		<div class="qtext" id="qText"></div>
+		<div class="qhint" id="qHint"></div>
 		<div class="answers" id="answers"></div>
 	</section>
 
 	<section class="view" id="vReview">
 		<div class="qtop"><span class="pill" id="rNum"></span><span></span><span></span></div>
 		<div class="qtext" id="rText" style="font-size:28px;padding:20px 28px"></div>
-		<div class="chart" id="chart"></div>
+		<div id="reviewBody" style="flex:1;display:flex;flex-direction:column"></div>
 		<div class="verdict" id="verdict"></div>
 	</section>
 
@@ -311,34 +343,76 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 
 	function drawQuestion(s) {
 		const q = s.question;
+		const type = UI.typeOf(q);
+		const meta = UI.TYPES[type] || UI.TYPES.single;
 		$('qNum').textContent = 'Soal ' + (s.index + 1) + ' dari ' + s.total;
 		$('qText').innerHTML = (q.image ? `<img class="qimg" src="${esc(q.image)}" alt="">` : '') + esc(q.text);
-		$('answers').innerHTML = q.options
-			.map((o, i) => `<div class="ans ${o.key}" style="animation-delay:${i * 0.07}s"><span class="shape">${UI.SHAPES[o.key]}</span><span class="txt">${esc(o.text)}</span></div>`)
+		const bonus = type === 'poll' ? '' : q.points >= 2000 ? '<span class="tag gold">2x poin</span>' : q.points === 0 ? '<span class="tag gold">Tanpa poin</span>' : '';
+		$('qHint').innerHTML = `<span class="tag">${meta.label}</span><span>${meta.hint}</span>${bonus}`;
+		const box = $('answers');
+		box.className = 'answers' + (type === 'order' ? ' order' : '');
+		if (type === 'short') {
+			box.style.display = 'block';
+			box.innerHTML = `<div class="typebox"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Ketik jawaban kalian di HP</div>`;
+			return;
+		}
+		box.style.display = '';
+		box.innerHTML = q.options
+			.map((o, i) => `<div class="ans ${UI.tileClass(type, o.key)}" style="animation-delay:${i * 0.07}s"><span class="shape">${UI.shape(type, o.key)}</span><span class="txt">${esc(o.text)}</span></div>`)
 			.join('');
 	}
 
+	const faces = (list, max = 8) =>
+		list.slice(0, max).map((w, j) => `<span class="av" title="${esc(w.nickname)}" style="animation-delay:${0.6 + j * 0.05}s">${avatar(w.avatar)}</span>`).join('') +
+		(list.length > max ? `<span class="more">+${list.length - max}</span>` : '');
+
 	function drawReview(s) {
 		const q = s.question;
+		const type = UI.typeOf(q);
 		$('rNum').textContent = 'Soal ' + (s.index + 1) + ' dari ' + s.total;
 		$('rText').textContent = q.text;
-		const max = Math.max(1, ...q.options.map((o) => s.distribution[o.key] || 0));
-		$('chart').style.setProperty('--n', q.options.length);
-		$('chart').innerHTML = q.options
-			.map((o, i) => {
-				const n = s.distribution[o.key] || 0;
-				const who = s.by_option[o.key] || [];
-				const faces = who.slice(0, 8).map((w, j) => `<span class="av" title="${esc(w.nickname)}" style="animation-delay:${0.6 + j * 0.05}s">${avatar(w.avatar)}</span>`).join('');
-				const more = who.length > 8 ? `<span class="more">+${who.length - 8}</span>` : '';
-				return `<div class="col ${o.key === q.correct ? 'right' : 'wrong'}">
-					<div class="barwrap"><div class="n">${n}</div><div class="bar ${o.key}" style="height:${Math.max(4, (n / max) * 100)}%;animation-delay:${i * 0.1}s"></div></div>
-					<div class="label ${o.key}"><span class="shape">${UI.SHAPES[o.key]}</span><span>${esc(o.text)}</span></div>
-					<div class="stack">${faces}${more}</div></div>`;
-			})
-			.join('');
-		const right = s.distribution[q.correct] || 0;
-		const pct = s.player_count ? Math.round((right / s.player_count) * 100) : 0;
-		$('verdict').innerHTML = `<span class="vchip g">${right} dari ${s.player_count} benar (${pct}%)</span>` + (s.no_answer > 0 ? `<span class="vchip">${s.no_answer} tidak menjawab</span>` : '');
+		const body = $('reviewBody');
+
+		if (type === 'order') {
+			const byKey = Object.fromEntries(q.options.map((o) => [o.key, o.text]));
+			body.innerHTML = `<div class="split"><div class="steps">${q.correct
+				.map((k, i) => `<div class="step" style="animation-delay:${i * 0.12}s"><b>${i + 1}</b>${esc(byKey[k])}</div>`)
+				.join('')}</div><div class="tally">
+				<div class="tbox right"><div class="big">${s.distribution.right}</div><div class="lab">urutan tepat</div><div class="stack">${faces(s.by_option.right)}</div></div>
+				<div class="tbox wrong"><div class="big">${s.distribution.wrong}</div><div class="lab">belum tepat</div><div class="stack">${faces(s.by_option.wrong)}</div></div></div></div>`;
+		} else if (type === 'short') {
+			const groups = s.groups || [];
+			const max = Math.max(1, ...groups.map((g) => g.count));
+			body.innerHTML = `<div class="groups">${
+				groups.length
+					? groups
+							.map((g, i) => `<div class="grow ${g.correct ? 'ok' : ''}" style="animation-delay:${i * 0.08}s"><div><div class="t">${g.correct ? '<span class="okmark">✓</span>' : ''}${esc(g.text)}<span style="color:var(--muted)">· ${g.count}</span></div><div class="meter"><i style="width:${(g.count / max) * 100}%"></i></div></div><div class="stack">${faces(g.players, 5)}</div></div>`)
+							.join('')
+					: '<div class="accepted">Belum ada jawaban.</div>'
+			}<div class="accepted">Jawaban yang diterima: <b>${esc((q.correct || []).join(' / '))}</b></div></div>`;
+		} else {
+			const poll = type === 'poll';
+			const right = Array.isArray(q.correct) ? q.correct : [q.correct];
+			const max = Math.max(1, ...q.options.map((o) => s.distribution[o.key] || 0));
+			body.innerHTML = `<div class="chart" style="--n:${q.options.length}">${q.options
+				.map((o, i) => {
+					const n = s.distribution[o.key] || 0;
+					const cls = poll ? 'poll' : right.includes(o.key) ? 'right' : 'wrong';
+					const tc = UI.tileClass(type, o.key);
+					return `<div class="col ${cls}">
+						<div class="barwrap"><div class="n">${n}</div><div class="bar ${tc}" style="height:${Math.max(4, (n / max) * 100)}%;animation-delay:${i * 0.1}s"></div></div>
+						<div class="label ${tc}"><span class="shape">${UI.shape(type, o.key)}</span><span>${esc(o.text)}</span></div>
+						<div class="stack">${faces(s.by_option[o.key] || [])}</div></div>`;
+				})
+				.join('')}</div>`;
+		}
+
+		if (type === 'poll') {
+			$('verdict').innerHTML = `<span class="vchip">${s.answered} suara masuk</span>` + (s.no_answer > 0 ? `<span class="vchip">${s.no_answer} tidak memilih</span>` : '');
+		} else {
+			const pct = s.player_count ? Math.round((s.right / s.player_count) * 100) : 0;
+			$('verdict').innerHTML = `<span class="vchip g">${s.right} dari ${s.player_count} benar (${pct}%)</span>` + (s.no_answer > 0 ? `<span class="vchip">${s.no_answer} tidak menjawab</span>` : '');
+		}
 	}
 
 	function row(p, i, showGain) {

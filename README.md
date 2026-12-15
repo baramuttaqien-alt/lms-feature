@@ -8,8 +8,13 @@ Requires the `lms` app. Frappe 15.
 A Kahoot-style live quiz.
 
 - **Build a quiz.** Staff (Moderator, Course Creator, System Manager) open
-  `/app/live-quiz`, add questions (2 to 4 answers, the correct one, time limit,
-  points) and save. A Course Creator can host only their own quizzes.
+  **Live Quiz** in the LMS sidebar (`/lms/live-quiz`, needs the lms-barmu fork)
+  or `/app/live-quiz` in the desk. Question types: single choice, true/false,
+  multiple answers, short answer (typos forgiven), ordering and poll. Each has
+  a time limit and standard, double or no points. A Course Creator can host only
+  their own quizzes.
+- **Results.** Every session keeps its ranking and per-question stats, viewable
+  in the LMS and downloadable as Excel.
 - **Start.** On the quiz, press **Start live session**. The host screen opens at
   `/quiz/host` with a 6-digit PIN and a QR code. Put it on the projector.
 - **Join.** Players open `/play` on a phone (or scan the QR), type the PIN, pick

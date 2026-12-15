@@ -26,7 +26,8 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, get_url, now_datetime, time_diff_in_seconds
 
-OPTIONS = ("A", "B", "C", "D")
+from lms_feature import quiz_types
+
 ACTIVE = ("Lobby", "Question", "Review", "Leaderboard")
 HOST_ROLES = {"System Manager", "Moderator", "Course Creator"}
 GRACE_SECONDS = 1.5
@@ -96,29 +97,12 @@ def _snapshot(quiz) -> list[dict]:
 	rows = list(quiz.questions)
 	if quiz.shuffle_questions:
 		random.shuffle(rows)
-	questions = []
-	for row in rows:
-		answers = [
-			{"key": key, "text": (row.get(f"option_{key.lower()}") or "").strip()} for key in OPTIONS
-		]
-		answers = [a for a in answers if a["text"]]
-		correct_text = (row.get(f"option_{(row.correct_option or 'A').lower()}") or "").strip()
-		if quiz.shuffle_answers:
-			random.shuffle(answers)
-		# Re-letter after shuffling so the tiles always read A, B, C, D.
-		lettered = [{"key": OPTIONS[i], "text": a["text"]} for i, a in enumerate(answers)]
-		correct = next((a["key"] for a in lettered if a["text"] == correct_text), "A")
-		questions.append(
-			{
-				"text": row.question,
-				"image": row.image or None,
-				"options": lettered,
-				"correct": correct,
-				"time_limit": cint(row.time_limit) or 20,
-				"points": cint(row.points) if row.points is not None else 1000,
-			}
-		)
-	return questions
+	return [quiz_types.snapshot(row, bool(quiz.shuffle_answers)) for row in rows]
+
+
+def _scored(questions: list[dict]) -> set[int]:
+	"""Indexes of the questions that count (a poll has no right answer)."""
+	return {i for i, q in enumerate(questions) if q.get("type") != "poll"}
 
 
 def _session(name: str) -> frappe._dict:
@@ -223,9 +207,9 @@ def _standings(s) -> list[dict]:
 	]
 
 
-def _streaks(session_name: str, player: str, upto: int) -> tuple[int, int]:
+def _streaks(session_name: str, player: str, upto: int, scored: set[int] | None = None) -> tuple[int, int]:
 	"""(current streak ending at question `upto`, best streak) of right answers.
-	A wrong or missing answer breaks a streak."""
+	A wrong or missing answer breaks a streak; a poll is skipped."""
 	right = {
 		a.question_index
 		for a in frappe.get_all(
@@ -236,6 +220,8 @@ def _streaks(session_name: str, player: str, upto: int) -> tuple[int, int]:
 	}
 	best = run = 0
 	for i in range(upto + 1):
+		if scored is not None and i not in scored:
+			continue
 		run = run + 1 if i in right else 0
 		best = max(best, run)
 	return run, best
@@ -243,13 +229,14 @@ def _streaks(session_name: str, player: str, upto: int) -> tuple[int, int]:
 
 def _badges(s, me: dict, total: int) -> list[str]:
 	badges = []
+	scored = _scored(s.questions)
 	if me["rank"] == 1:
 		badges.append("juara")
 	elif me["rank"] <= 3:
 		badges.append("podium")
-	if total and me["correct_count"] >= total:
+	if scored and me["correct_count"] >= len(scored):
 		badges.append("sempurna")
-	_run, best = _streaks(s.name, me["name"], total - 1)
+	_run, best = _streaks(s.name, me["name"], total - 1, scored)
 	if best >= STREAK_BADGE:
 		badges.append("beruntun")
 	fastest = frappe.get_all(
@@ -356,17 +343,8 @@ def host_state(session: str) -> dict:
 		avatar_of = {p.name: p.avatar for p in players}
 		state["answered"] = len(answers)
 		if s.status in ("Review", "Leaderboard"):
-			state["distribution"] = {
-				o["key"]: sum(1 for a in answers if a.choice == o["key"]) for o in q["options"]
-			}
-			state["by_option"] = {
-				o["key"]: [
-					{"nickname": a.nickname, "avatar": avatar_of.get(a.player)}
-					for a in answers
-					if a.choice == o["key"]
-				]
-				for o in q["options"]
-			}
+			state.update(quiz_types.review(q, answers, avatar_of))
+			state["right"] = sum(1 for a in answers if a.is_correct)
 			state["no_answer"] = len(players) - len(answers)
 	if s.status in ("Leaderboard", "Finished"):
 		state["leaderboard"] = _standings(s)[:10]
@@ -503,10 +481,12 @@ def player_state(session: str, player: str, token: str) -> dict:
 	if s.status in ("Question", "Review", "Leaderboard") and 0 <= s.current_index < total:
 		q = s.questions[s.current_index]
 		state["question"] = {
+			"type": q.get("type", "single"),
 			"text": q["text"],
 			"image": q["image"],
 			"options": q["options"],
 			"time_limit": q["time_limit"],
+			"points": q.get("points", 1000),
 		}
 		state["time_left"] = _time_left(s, q)
 		mine = frappe.db.get_value(
@@ -518,7 +498,8 @@ def player_state(session: str, player: str, token: str) -> dict:
 		state["answered"] = bool(mine)
 		state["choice"] = mine.choice if mine else None
 		if s.status in ("Review", "Leaderboard"):
-			state["correct"] = q["correct"]
+			state["correct"] = q["correct"] if q.get("type") != "short" else None
+			state["display"] = q.get("display", "")
 			state["is_correct"] = bool(mine and mine.is_correct)
 			state["points"] = mine.points if mine else 0
 	if s.status in ("Review", "Leaderboard", "Finished"):
@@ -530,7 +511,7 @@ def player_state(session: str, player: str, token: str) -> dict:
 			state["prev_rank"] = me["prev_rank"]
 			state["score"] = me["score"]
 		if s.status in ("Review", "Leaderboard"):
-			state["streak"] = _streaks(session, p.name, s.current_index)[0]
+			state["streak"] = _streaks(session, p.name, s.current_index, _scored(s.questions))[0]
 		if s.status == "Finished":
 			state["podium"] = [
 				{k: r[k] for k in ("name", "nickname", "avatar", "score")} for r in standings[:3]
@@ -539,27 +520,28 @@ def player_state(session: str, player: str, token: str) -> dict:
 				{k: r[k] for k in ("name", "nickname", "avatar", "score")} for r in standings[:5]
 			]
 			state["correct_count"] = p.correct_count
+			state["scored"] = len(_scored(s.questions))
 			state["badges"] = _badges(s, me, total) if me else []
 	return state
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
-def answer(session: str, player: str, token: str, index: int, choice: str) -> dict:
+def answer(session: str, player: str, token: str, index: int, choice: str | list) -> dict:
 	s = _session(session)
 	p = _player(session, player, token)
 	index = cint(index)
 	if s.status != "Question" or index != s.current_index:
 		frappe.throw(_("This question is closed."))
 	q = s.questions[index]
-	if choice not in {o["key"] for o in q["options"]}:
-		frappe.throw(_("Unknown answer."))
+	q.setdefault("type", "single")
+	choice, result = quiz_types.read_answer(q, choice)
+	correct = bool(result)
 	elapsed = _elapsed(s)
 	if elapsed > q["time_limit"] + GRACE_SECONDS:
 		frappe.throw(_("Time is up."))
 	if frappe.db.exists("Live Quiz Answer", {"session": session, "player": player, "question_index": index}):
 		return {"received": True}
 
-	correct = choice == q["correct"]
 	points = points_for(correct, elapsed, q["time_limit"], q["points"])
 	row = frappe.get_doc(
 		{

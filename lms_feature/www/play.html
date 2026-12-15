@@ -153,10 +153,40 @@ input.pin { font-size: 34px; letter-spacing: 10px; }
 .tile .shape svg { width: 22px; height: 22px; }
 .tile .txt { position: relative; z-index: 1; }
 .A { background: linear-gradient(160deg, #ef4766, #a10f2c); box-shadow: 0 7px 0 #6e0a1e; }
+.tile.C .tick { border-color: rgba(28,25,23,.5); }
 .B { background: linear-gradient(160deg, #4d9bff, #1f4fd1); box-shadow: 0 7px 0 #163a99; }
 .C { background: linear-gradient(160deg, #ffd84d, #f0a400); box-shadow: 0 7px 0 #b37a00; color: var(--ink) !important; }
 .D { background: linear-gradient(160deg, #36d68e, #0f8a54); box-shadow: 0 7px 0 #0a5e39; }
 .tile:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.tf-yes { background: linear-gradient(160deg, #36d68e, #0f8a54); box-shadow: 0 7px 0 #0a5e39; }
+.tf-no { background: linear-gradient(160deg, #ef4766, #a10f2c); box-shadow: 0 7px 0 #6e0a1e; }
+.tiles.tf { grid-template-columns: 1fr; }
+.tiles.tf .tile { flex-direction: row; align-items: center; font-size: 24px; }
+.tiles.tf .tile .shape { width: 56px; height: 56px; }
+.tiles.tf .tile .txt, .tiles.order .tile .txt { flex: 1; text-align: left; }
+.tiles.tf .tile .shape svg { width: 32px; height: 32px; }
+.tile .tick { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(255,255,255,.8); display: grid; place-items: center; z-index: 1; }
+.tile.on .tick { background: #fff; color: var(--ink); }
+.tile.on .tick::after { content: '✓'; font-weight: 900; }
+.tile.on { transform: scale(.97); box-shadow: 0 0 0 4px #fff, 0 3px 0 rgba(0,0,0,.3); }
+.tile .num { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--ink); font-weight: 900; display: none; place-items: center; z-index: 1; font-size: 18px; animation: pop .3s cubic-bezier(.2,.9,.3,1.6); }
+.tile.ordered .num { display: grid; }
+.tiles.order { grid-template-columns: 1fr; min-height: 0; flex: none; }
+.tiles.order .tile { flex-direction: row; align-items: center; min-height: 64px; padding: 12px 56px 12px 12px; }
+.hint { text-align: center; font-weight: 800; opacity: .9; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; align-items: center; }
+.hint .pts { background: var(--gold); color: var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
+.actions { display: flex; gap: 10px; }
+.actions .btn { flex: 1; }
+.short-box { background: #fff; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 14px 30px rgba(0,0,0,.2); }
+.short-box input { margin: 0; font-size: 22px; }
+.short-box .count { color: var(--muted); font-weight: 700; text-align: right; font-size: 13px; }
+.sum { display: inline-flex; align-items: center; gap: 8px; border-radius: 14px; padding: 8px 12px; font-weight: 800; color: #fff; margin: 4px; }
+.sum.C { color: var(--ink); }
+.sum .shape { width: 24px; height: 24px; border-radius: 8px; background: rgba(255,255,255,.25); display: grid; place-items: center; }
+.sum .shape svg { width: 14px; height: 14px; }
+.sum b { width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; font-size: 13px; }
+.sum-text { display: inline-block; background: #fff; color: var(--ink); border-radius: 16px; padding: 10px 16px; font-weight: 800; font-size: 18px; }
+.answer-card.plain { background: rgba(255,255,255,.18); }
 .tile.dim { opacity: .3; transform: scale(.96); }
 .tile.picked { transform: scale(1.03); }
 
@@ -273,7 +303,9 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 			<div class="timer" id="timer"><svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="7"/><circle id="timerArc" cx="31" cy="31" r="26" fill="none" stroke="#f5c518" stroke-width="7" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="0"/></svg><span class="num" id="timerNum"></span></div>
 		</div>
 		<div class="qcard" id="qText"></div>
+		<div class="hint" id="qHint"></div>
 		<div class="tiles" id="qTiles"></div>
+		<div id="qExtra"></div>
 	</section>
 
 	<section class="view center" id="vAnswered">
@@ -452,8 +484,7 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 			if (s.answered) {
 				if (key !== lastKey) {
 					$('ansAv').innerHTML = avatar(me.avatar);
-					const o = (s.question.options || []).find((x) => x.key === s.choice);
-					$('ansPick').innerHTML = o ? `<span class="answer-card ${o.key}" style="display:inline-flex;width:auto"><span class="shape">${UI.SHAPES[o.key]}</span>${UI.esc(o.text)}</span>` : '';
+					$('ansPick').innerHTML = UI.summary(s.question, s.choice);
 				}
 				show('vAnswered');
 			} else {
@@ -472,33 +503,94 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		lastKey = key;
 	}
 
-	function drawQuestion(s) {
-		$('qNum').textContent = 'Soal ' + (s.index + 1) + ' / ' + s.total;
-		const q = s.question;
-		$('qText').innerHTML = (q.image ? `<img src="${UI.esc(q.image)}" alt="">` : '') + UI.esc(q.text);
-		$('qTiles').innerHTML = '';
-		q.options.forEach((o, i) => {
-			const b = document.createElement('button');
-			b.type = 'button';
-			b.className = 'tile ' + o.key;
-			b.style.animation = `rise .4s ${i * 0.06}s both cubic-bezier(.2,.9,.3,1.3)`;
-			b.innerHTML = `<span class="shape">${UI.SHAPES[o.key]}</span><span class="txt">${UI.esc(o.text)}</span>`;
-			b.addEventListener('click', () => pick(o.key, b));
-			$('qTiles').append(b);
-		});
+	let picked = [];
+
+	function tileButton(q, o, i) {
+		const type = UI.typeOf(q);
+		const b = document.createElement('button');
+		b.type = 'button';
+		b.className = 'tile ' + UI.tileClass(type, o.key);
+		b.dataset.key = o.key;
+		b.style.animation = `rise .4s ${i * 0.06}s both cubic-bezier(.2,.9,.3,1.3)`;
+		const extra = type === 'multi' ? '<span class="tick"></span>' : type === 'order' ? '<span class="num"></span>' : '';
+		b.innerHTML = `<span class="shape">${UI.shape(type, o.key)}</span><span class="txt">${UI.esc(o.text)}</span>${extra}`;
+		return b;
 	}
 
-	async function pick(choice, btn) {
+	function drawQuestion(s) {
+		const q = s.question;
+		const type = UI.typeOf(q);
+		picked = [];
+		$('qNum').textContent = 'Soal ' + (s.index + 1) + ' / ' + s.total;
+		$('qText').innerHTML = (q.image ? `<img src="${UI.esc(q.image)}" alt="">` : '') + UI.esc(q.text);
+		const meta = UI.TYPES[type] || UI.TYPES.single;
+		const bonus = type === 'poll' ? '' : q.points >= 2000 ? '<span class="pts">2x poin</span>' : q.points === 0 ? '<span class="pts">Tanpa poin</span>' : '';
+		$('qHint').innerHTML = `<span>${meta.hint}</span>${bonus}`;
+		const tiles = $('qTiles');
+		tiles.className = 'tiles' + (type === 'truefalse' ? ' tf' : type === 'order' ? ' order' : '');
+		tiles.innerHTML = '';
+		$('qExtra').innerHTML = '';
+		tiles.style.display = type === 'short' ? 'none' : '';
+
+		if (type === 'short') {
+			$('qExtra').innerHTML = `<div class="short-box"><input class="field" id="shortIn" maxlength="80" autocomplete="off" placeholder="Jawabanmu…"><div class="count" id="shortCount">0/80</div><button class="btn btn-gold" id="shortSend">Kirim jawaban</button></div>`;
+			const inp = $('shortIn');
+			inp.addEventListener('input', () => ($('shortCount').textContent = inp.value.length + '/80'));
+			inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(inp.value); });
+			$('shortSend').addEventListener('click', () => send(inp.value));
+			setTimeout(() => inp.focus(), 250);
+			return;
+		}
+
+		q.options.forEach((o, i) => {
+			const b = tileButton(q, o, i);
+			if (type === 'multi') {
+				b.addEventListener('click', () => {
+					picked = picked.includes(o.key) ? picked.filter((k) => k !== o.key) : [...picked, o.key];
+					b.classList.toggle('on', picked.includes(o.key));
+					drawSubmit(q);
+				});
+			} else if (type === 'order') {
+				b.addEventListener('click', () => {
+					picked = picked.includes(o.key) ? picked.filter((k) => k !== o.key) : [...picked, o.key];
+					tiles.querySelectorAll('.tile').forEach((t) => {
+						const n = picked.indexOf(t.dataset.key);
+						t.classList.toggle('ordered', n >= 0);
+						t.querySelector('.num').textContent = n >= 0 ? n + 1 : '';
+					});
+					drawSubmit(q);
+				});
+			} else {
+				b.addEventListener('click', () => {
+					tiles.querySelectorAll('.tile').forEach((t) => t.classList.toggle('dim', t !== b));
+					b.classList.add('picked');
+					send(o.key);
+				});
+			}
+			tiles.append(b);
+		});
+		if (type === 'multi' || type === 'order') drawSubmit(q);
+	}
+
+	function drawSubmit(q) {
+		const type = UI.typeOf(q);
+		const ready = type === 'order' ? picked.length === q.options.length : picked.length > 0;
+		const label = type === 'order' ? (ready ? 'Kirim urutan' : `Urutkan ${picked.length}/${q.options.length}`) : ready ? `Kirim ${picked.length} jawaban` : 'Pilih minimal satu';
+		$('qExtra').innerHTML = `<div class="actions">${type === 'order' && picked.length ? '<button class="btn btn-ghost" id="resetBtn">Ulangi</button>' : ''}<button class="btn btn-gold" id="sendBtn" ${ready ? '' : 'disabled'}>${label}</button></div>`;
+		$('sendBtn').addEventListener('click', () => send(picked.join(',')));
+		const r = $('resetBtn');
+		if (r) r.addEventListener('click', () => { picked = []; drawQuestion(state); });
+	}
+
+	async function send(choice) {
 		if (sending || !state) return;
+		if (!String(choice || '').trim()) return;
 		sending = true;
-		document.querySelectorAll('.tile').forEach((t) => t.classList.add('dim'));
-		btn.classList.remove('dim');
-		btn.classList.add('picked');
 		if (navigator.vibrate) navigator.vibrate(30);
 		try {
 			await UI.api('answer', { session: me.session, player: me.player, token: me.token, index: state.index, choice }, true);
 			state.answered = true;
-			state.choice = choice;
+			state.choice = UI.typeOf(state.question) === 'short' ? String(choice).trim() : choice;
 			lastKey = '';
 			render(state);
 		} catch (e) {
@@ -510,17 +602,23 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 	}
 
 	function drawReview(s) {
+		const q = s.question || {};
+		const type = UI.typeOf(q);
+		const poll = type === 'poll';
 		const ok = !!s.is_correct;
 		const none = !s.answered;
-		mood(none ? 'idle' : ok ? 'good' : 'bad');
-		$('rIco').innerHTML = none
-			? '<svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="#57534e" stroke-width="2" stroke-linecap="round"/></svg>'
-			: ok
-				? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#16a36a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-				: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="#d42a4a" stroke-width="3.2" stroke-linecap="round"/></svg>';
+		mood(poll ? (none ? 'idle' : '') : none ? 'idle' : ok ? 'good' : 'bad');
+		const ICO = {
+			none: '<svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="#57534e" stroke-width="2" stroke-linecap="round"/></svg>',
+			ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#16a36a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+			bad: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="#d42a4a" stroke-width="3.2" stroke-linecap="round"/></svg>',
+			poll: '<svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6" fill="none" stroke="#7c0d20" stroke-width="3.2" stroke-linecap="round"/></svg>',
+		};
+		$('rIco').innerHTML = none ? ICO.none : poll ? ICO.poll : ok ? ICO.ok : ICO.bad;
 		$('rAv').innerHTML = avatar(me.avatar);
-		$('rText').textContent = none ? 'Waktu habis' : ok ? 'Benar!' : 'Belum tepat';
-		if (ok) UI.countUp($('rGain'), s.points || 0, 900, '+');
+		$('rText').textContent = none ? 'Waktu habis' : poll ? 'Suaramu tercatat!' : ok ? 'Benar!' : 'Belum tepat';
+		if (poll) $('rGain').textContent = '';
+		else if (ok) UI.countUp($('rGain'), s.points || 0, 900, '+');
 		else $('rGain').textContent = '+0';
 		let chips = '';
 		if (ok && s.streak >= 2) chips += `<span class="chip flame">${UI.icon('flame')}${s.streak}x beruntun</span>`;
@@ -529,9 +627,16 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		$('rChips').innerHTML = chips;
 		$('rRank').textContent = '#' + s.rank;
 		$('rRankT').innerHTML = `<b>${(s.score || 0).toLocaleString('id-ID')} poin</b>Peringkat ${s.rank} dari ${s.players} pemain`;
-		const right = (s.question.options || []).find((o) => o.key === s.correct);
-		$('rAnswer').className = 'answer-card ' + (right ? right.key : '');
-		$('rAnswer').innerHTML = right ? `<span class="shape">${UI.SHAPES[right.key]}</span><span>Jawaban benar: ${UI.esc(right.text)}</span>` : '';
+		const card = $('rAnswer');
+		card.style.display = poll || !s.display ? 'none' : '';
+		if (type === 'single' || type === 'truefalse') {
+			card.className = 'answer-card ' + UI.tileClass(type, s.correct);
+			card.innerHTML = `<span class="shape">${UI.shape(type, s.correct)}</span><span>Jawaban benar: ${UI.esc(s.display)}</span>`;
+		} else {
+			card.className = 'answer-card plain';
+			const label = type === 'order' ? 'Urutan benar' : type === 'multi' ? 'Jawaban benar' : 'Jawaban yang diterima';
+			card.innerHTML = `<span>${label}: ${UI.esc(s.display)}</span>`;
+		}
 		if (ok && celebrated !== 'q' + s.index) { celebrated = 'q' + s.index; UI.confetti(1600, 70); }
 	}
 
@@ -553,7 +658,7 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		$('fRank').textContent = s.rank <= 3 ? 'Hebat, kamu juara ' + s.rank + '!' : 'Peringkat ' + s.rank + ' dari ' + s.players;
 		$('fSub').textContent = s.nickname + ' · ' + AV.name(me.avatar);
 		UI.countUp($('fScore'), s.score || 0, 1200);
-		$('fCorrect').textContent = (s.correct_count || 0) + '/' + s.total;
+		$('fCorrect').textContent = (s.correct_count || 0) + '/' + (s.scored ?? s.total);
 		$('fPos').textContent = '#' + s.rank;
 		const badges = s.badges || [];
 		$('fBadges').innerHTML = badges.length ? badges.map(UI.badge).join('') : '<div class="nobadge" style="grid-column:1/-1">Belum ada lencana. Coba lagi di kuis berikutnya!</div>';

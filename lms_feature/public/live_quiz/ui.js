@@ -155,5 +155,35 @@
 		return data.message;
 	}
 
-	window.SSBQuizUI = { confetti, countUp, SHAPES, icon, badge, BADGES, movement, esc, api };
+	// True/false tiles carry a tick and a cross instead of A/B shapes.
+	const TF = {
+		A: '<svg viewBox="0 0 24 24"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		B: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>',
+	};
+	const tileClass = (type, key) => (type === 'truefalse' ? (key === 'A' ? 'tf-yes' : 'tf-no') : key);
+	const shape = (type, key) => (type === 'truefalse' ? TF[key] : SHAPES[key]) || '';
+
+	const TYPES = {
+		single: { label: 'Pilihan ganda', hint: 'Pilih satu jawaban' },
+		truefalse: { label: 'Benar / Salah', hint: 'Pernyataan ini benar atau salah?' },
+		multi: { label: 'Banyak jawaban', hint: 'Pilih semua jawaban yang benar' },
+		short: { label: 'Jawaban singkat', hint: 'Ketik jawabanmu' },
+		order: { label: 'Urutkan', hint: 'Ketuk sesuai urutan yang benar' },
+		poll: { label: 'Polling', hint: 'Tidak ada jawaban salah' },
+	};
+	const typeOf = (q) => (q && q.type) || 'single';
+
+	// The player's own answer, drawn small.
+	function summary(q, choice) {
+		const type = typeOf(q);
+		if (!choice) return '';
+		if (type === 'short') return `<span class="sum-text">“${esc(choice)}”</span>`;
+		const byKey = Object.fromEntries((q.options || []).map((o) => [o.key, o]));
+		const keys = String(choice).split(',').filter((k) => byKey[k]);
+		return keys
+			.map((k, i) => `<span class="sum ${tileClass(type, k)}">${type === 'order' ? `<b>${i + 1}</b>` : `<span class="shape">${shape(type, k)}</span>`}${esc(byKey[k].text)}</span>`)
+			.join('');
+	}
+
+	window.SSBQuizUI = { confetti, countUp, SHAPES, icon, badge, BADGES, movement, esc, api, tileClass, shape, TYPES, typeOf, summary };
 })();
