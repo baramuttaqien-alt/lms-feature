@@ -1,0 +1,114 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 17:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "session",
+  "player",
+  "nickname",
+  "column_break_a",
+  "question_index",
+  "choice",
+  "is_correct",
+  "points",
+  "response_ms"
+ ],
+ "fields": [
+  {
+   "fieldname": "session",
+   "fieldtype": "Link",
+   "label": "Session",
+   "options": "Live Quiz Session",
+   "reqd": 1,
+   "search_index": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "player",
+   "fieldtype": "Link",
+   "label": "Player",
+   "options": "Live Quiz Player",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "nickname",
+   "fieldtype": "Data",
+   "label": "Nickname",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "question_index",
+   "fieldtype": "Int",
+   "label": "Question Number",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "choice",
+   "fieldtype": "Data",
+   "label": "Choice",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "is_correct",
+   "fieldtype": "Check",
+   "label": "Correct",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "points",
+   "fieldtype": "Int",
+   "label": "Points",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "response_ms",
+   "fieldtype": "Int",
+   "label": "Response Time (ms)"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-15 17:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "LMS Feature",
+ "name": "Live Quiz Answer",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  },
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "Moderator"
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "hash",
+ "track_changes": 0
+}

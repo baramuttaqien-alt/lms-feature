@@ -1,0 +1,112 @@
+{
+ "actions": [],
+ "creation": "2026-12-15 17:30:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "question",
+  "image",
+  "column_break_q",
+  "time_limit",
+  "points",
+  "correct_option",
+  "section_break_opt",
+  "option_a",
+  "option_b",
+  "column_break_opt",
+  "option_c",
+  "option_d"
+ ],
+ "fields": [
+  {
+   "fieldname": "question",
+   "fieldtype": "Small Text",
+   "label": "Question",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "image",
+   "fieldtype": "Attach Image",
+   "label": "Image"
+  },
+  {
+   "fieldname": "column_break_q",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "time_limit",
+   "fieldtype": "Int",
+   "label": "Time Limit (seconds)",
+   "default": "20",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "points",
+   "fieldtype": "Int",
+   "label": "Points",
+   "default": "1000",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "correct_option",
+   "fieldtype": "Select",
+   "label": "Correct Answer",
+   "options": "A\nB\nC\nD",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "section_break_opt",
+   "fieldtype": "Section Break",
+   "label": "Answers"
+  },
+  {
+   "fieldname": "option_a",
+   "fieldtype": "Data",
+   "label": "Answer A",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "option_b",
+   "fieldtype": "Data",
+   "label": "Answer B",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "column_break_opt",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "option_c",
+   "fieldtype": "Data",
+   "label": "Answer C"
+  },
+  {
+   "fieldname": "option_d",
+   "fieldtype": "Data",
+   "label": "Answer D"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-15 17:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "LMS Feature",
+ "name": "Live Quiz Question",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 0
+}

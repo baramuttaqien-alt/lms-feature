@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host · {{ title | e }}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap">
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+{% raw %}
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+	font-family: 'Figtree', system-ui, sans-serif; color: #1c1917; background: #f5f4f2;
+	display: flex; flex-direction: column; min-height: 100vh;
+}
+header {
+	display: flex; align-items: center; justify-content: space-between; gap: 16px;
+	background: #6b1920; color: #ffffff; padding: 14px 28px;
+}
+header .title { font-size: 20px; font-weight: 800; }
+header .title b { color: #f5c518; }
+header .meta { display: flex; gap: 10px; align-items: center; font-weight: 700; }
+.chip { background: rgba(255,255,255,.14); border-radius: 999px; padding: 6px 14px; }
+.chip.pin { background: #f5c518; color: #1c1917; font-size: 18px; letter-spacing: 2px; }
+main { flex: 1; padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; }
+footer {
+	display: flex; justify-content: space-between; align-items: center; gap: 12px;
+	padding: 14px 28px; background: #ffffff; border-top: 1px solid #ebe8e4;
+}
+button {
+	font: inherit; font-weight: 800; font-size: 17px; border: 0; border-radius: 14px; padding: 12px 22px; cursor: pointer;
+}
+.primary { background: #7c0d20; color: #ffffff; }
+.yellow { background: #f5c518; color: #1c1917; }
+.ghost { background: #ebe8e4; color: #1c1917; }
+button:disabled { opacity: .45; cursor: default; }
+.hidden { display: none !important; }
+
+/* lobby */
+.lobby { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 24px; flex: 1; }
+.joinbox { background: #ffffff; border-radius: 20px; padding: 24px; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+.joinbox .how { color: #57534e; font-weight: 700; }
+.joinbox .url { font-size: 18px; font-weight: 800; word-break: break-all; margin: 6px 0 12px; }
+.joinbox .bigpin { font-size: 64px; font-weight: 800; letter-spacing: 6px; color: #7c0d20; margin: 8px 0; }
+.joinbox img { width: 100%; max-width: 260px; height: auto; image-rendering: pixelated; }
+.players { background: #ffffff; border-radius: 20px; padding: 20px; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+.players h2 { margin: 0 0 12px; display: flex; justify-content: space-between; }
+.names { display: flex; flex-wrap: wrap; gap: 10px; }
+.name {
+	background: #f5f4f2; border-radius: 12px; padding: 8px 14px; font-weight: 700; font-size: 18px;
+	display: inline-flex; gap: 8px; align-items: center;
+}
+.name button { padding: 0 6px; font-size: 16px; background: transparent; color: #a8a29e; }
+.name button:hover { color: #b42318; }
+.empty { color: #78716c; }
+
+/* question */
+.qtop { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 18px; }
+.timer {
+	width: 88px; height: 88px; border-radius: 999px; background: #7c0d20; color: #ffffff;
+	display: grid; place-items: center; font-size: 36px; font-weight: 800;
+}
+.qtext { background: #ffffff; border-radius: 20px; padding: 24px; font-size: 32px; font-weight: 800; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+.qimg { display: block; max-height: 32vh; max-width: 100%; margin: 0 auto; border-radius: 16px; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ans {
+	border-radius: 18px; padding: 18px 20px; color: #ffffff; font-size: 24px; font-weight: 800;
+	display: flex; align-items: center; gap: 14px; position: relative; box-shadow: inset 0 -6px 0 rgba(0,0,0,.18);
+}
+.ans .key { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.22); display: grid; place-items: center; flex: none; }
+.ans .txt { flex: 1; }
+.ans .count { font-size: 28px; }
+.ans.A { background: #b91c3c; } .ans.B { background: #1d4ed8; } .ans.C { background: #d4a106; color: #1c1917; } .ans.D { background: #15803d; }
+.ans.wrong { opacity: .35; }
+.ans.right { outline: 5px solid #1c1917; }
+.ans { min-height: 96px; }
+.who { font-size: 15px; color: #44403c; font-weight: 600; padding: 6px 4px 0; min-height: 26px; }
+.stat { font-weight: 800; font-size: 20px; text-align: center; color: #44403c; }
+
+/* leaderboard */
+.board { max-width: 760px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.board h2 { text-align: center; margin: 0 0 8px; font-size: 30px; }
+.row {
+	display: flex; justify-content: space-between; align-items: center; background: #ffffff;
+	border-radius: 16px; padding: 14px 20px; font-size: 22px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.05);
+}
+.row .pos { width: 44px; color: #7c0d20; }
+.row .nm { flex: 1; }
+.podium { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin: 10px 0 20px; }
+.pod { width: 200px; text-align: center; font-weight: 800; }
+.pod .bar { border-radius: 16px 16px 0 0; background: #7c0d20; color: #ffffff; display: grid; place-items: center; font-size: 40px; }
+.pod .nm { font-size: 22px; margin-bottom: 6px; word-break: break-word; }
+.pod .sc { color: #57534e; margin-bottom: 8px; }
+.pod.p1 .bar { height: 200px; background: #f5c518; color: #1c1917; }
+.pod.p2 .bar { height: 150px; }
+.pod.p3 .bar { height: 110px; background: #a8323f; }
+.err { color: #b42318; font-weight: 700; }
+</style>
+{% endraw %}
+</head>
+<body data-session="{{ session | e }}">
+<header>
+	<div class="title"><b>SSB</b> Live Quiz · <span id="title"></span></div>
+	<div class="meta">
+		<span class="chip" id="progress"></span>
+		<span class="chip" id="count">0 pemain</span>
+		<span class="chip pin" id="pinChip"></span>
+	</div>
+</header>
+<main>
+	<section class="lobby hidden" id="vLobby">
+		<div class="joinbox">
+			<div class="how">Buka di HP</div>
+			<div class="url" id="joinUrl"></div>
+			<div class="how">PIN</div>
+			<div class="bigpin" id="bigPin"></div>
+			<div id="qr"></div>
+		</div>
+		<div class="players">
+			<h2><span>Pemain</span><span id="lobbyCount">0</span></h2>
+			<div class="names" id="names"></div>
+		</div>
+	</section>
+
+	<section class="hidden" id="vQuestion" style="display:flex;flex-direction:column;gap:18px">
+		<div class="qtop"><span id="qNum"></span><span class="timer" id="timer">0</span><span id="answered"></span></div>
+		<div class="qtext" id="qText"></div>
+		<div class="answers" id="answers"></div>
+		<div class="stat" id="reviewStat"></div>
+	</section>
+
+	<section class="hidden" id="vBoard">
+		<div class="board">
+			<h2 id="boardTitle">Papan peringkat</h2>
+			<div class="podium hidden" id="podium"></div>
+			<div id="rows"></div>
+		</div>
+	</section>
+	<div class="err" id="err"></div>
+</main>
+<footer>
+	<button class="ghost" id="endBtn">Akhiri kuis</button>
+	<div style="display:flex;gap:10px">
+		<button class="primary hidden" id="startBtn">Mulai kuis</button>
+		<button class="yellow hidden" id="revealBtn">Tampilkan jawaban</button>
+		<button class="ghost hidden" id="boardBtn">Papan peringkat</button>
+		<button class="primary hidden" id="nextBtn">Soal berikutnya</button>
+		<button class="ghost hidden" id="closeBtn">Tutup</button>
+	</div>
+</footer>
+
+{% raw %}
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	const session = document.body.dataset.session;
+	let state = null;
+	let timerEnd = 0;
+	let qKey = '';
+	let busy = false;
+
+	const call = async (method, args, post) => {
+		let url = '/api/method/lms_feature.live_quiz.' + method;
+		const opts = { headers: { Accept: 'application/json' }, credentials: 'same-origin' };
+		if (post) {
+			opts.method = 'POST';
+			opts.headers['Content-Type'] = 'application/json';
+			if (frappe.csrf_token) opts.headers['X-Frappe-CSRF-Token'] = frappe.csrf_token;
+			opts.body = JSON.stringify(args);
+		} else {
+			url += '?' + new URLSearchParams(args).toString();
+		}
+		const res = await fetch(url, opts);
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let msg = 'Terjadi kesalahan.';
+			try {
+				const list = JSON.parse(data._server_messages || '[]');
+				if (list.length) msg = JSON.parse(list[0]).message || msg;
+			} catch (e) { /* default */ }
+			throw new Error(msg.replace(/<[^>]*>/g, ''));
+		}
+		return data.message;
+	};
+
+	const el = (tag, cls, text) => {
+		const n = document.createElement(tag);
+		if (cls) n.className = cls;
+		if (text !== undefined) n.textContent = text;
+		return n;
+	};
+
+	const showView = (id) => ['vLobby', 'vQuestion', 'vBoard'].forEach((v) => $(v).classList.toggle('hidden', v !== id));
+	const showButtons = (ids) => ['startBtn', 'revealBtn', 'boardBtn', 'nextBtn', 'closeBtn'].forEach((b) => $(b).classList.toggle('hidden', !ids.includes(b)));
+
+	const render = (s) => {
+		state = s;
+		$('err').textContent = '';
+		$('title').textContent = s.title;
+		document.title = 'Host · ' + s.title;
+		$('pinChip').textContent = 'PIN ' + s.pin;
+		$('count').textContent = s.player_count + ' pemain';
+		$('progress').textContent = s.status === 'Lobby' ? 'Lobby' : s.status === 'Finished' ? 'Selesai' : 'Soal ' + (s.index + 1) + '/' + s.total;
+		$('endBtn').classList.toggle('hidden', s.status === 'Finished');
+		const last = s.index + 1 >= s.total;
+		$('nextBtn').textContent = last ? 'Lihat juara' : 'Soal berikutnya';
+
+		if (s.status === 'Lobby') {
+			showView('vLobby');
+			showButtons(['startBtn']);
+			$('startBtn').disabled = s.player_count === 0;
+			$('joinUrl').textContent = s.join_url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
+			$('bigPin').textContent = s.pin;
+			if (s.qr && !$('qr').dataset.done) { const img = el('img'); img.src = s.qr; img.alt = 'QR untuk bergabung'; $('qr').append(img); $('qr').dataset.done = '1'; }
+			$('lobbyCount').textContent = s.player_count;
+			const names = $('names');
+			names.innerHTML = '';
+			if (!s.players.length) names.append(el('div', 'empty', 'Menunggu pemain bergabung…'));
+			s.players.forEach((p) => {
+				const chip = el('span', 'name', p.nickname);
+				const kick = el('button', '', '×');
+				kick.title = 'Keluarkan';
+				kick.addEventListener('click', () => act('kick', p.name));
+				chip.append(kick);
+				names.append(chip);
+			});
+			return;
+		}
+
+		if (s.status === 'Question' || s.status === 'Review') {
+			showView('vQuestion');
+			const q = s.question;
+			const review = s.status === 'Review';
+			$('qNum').textContent = 'Soal ' + (s.index + 1) + ' dari ' + s.total;
+			$('answered').textContent = s.answered + ' / ' + s.player_count + ' menjawab';
+			$('timer').classList.toggle('hidden', review);
+			if (!review) timerEnd = Date.now() + (s.time_left || 0) * 1000;
+			const key = s.status + s.index;
+			if (key !== qKey) {
+				qKey = key;
+				$('qText').innerHTML = '';
+				if (q.image) { const img = el('img', 'qimg'); img.src = q.image; img.alt = ''; $('qText').append(img); }
+				$('qText').append(document.createTextNode(q.text));
+			}
+			const box = $('answers');
+						box.innerHTML = '';
+			q.options.forEach((o) => {
+				let cls = 'ans ' + o.key;
+				if (review) cls += o.key === q.correct ? ' right' : ' wrong';
+				const card = el('div', cls);
+				card.append(el('span', 'key', o.key), el('span', 'txt', (review && o.key === q.correct ? '✓ ' : '') + o.text));
+				const cell = el('div');
+				cell.append(card);
+				if (review) {
+					card.append(el('span', 'count', String(s.distribution[o.key] || 0)));
+					const who = s.by_option[o.key] || [];
+					const line = who.length ? who.slice(0, 12).join(', ') + (who.length > 12 ? ' +' + (who.length - 12) : '') : '—';
+					cell.append(el('div', 'who', line));
+				}
+				box.append(cell);
+			});
+			if (review) {
+				const right = s.distribution[q.correct] || 0;
+				const pct = s.player_count ? Math.round((right / s.player_count) * 100) : 0;
+				$('reviewStat').textContent = right + ' dari ' + s.player_count + ' pemain menjawab benar (' + pct + '%)' + (s.no_answer > 0 ? ' · ' + s.no_answer + ' tidak menjawab' : '');
+				showButtons(['boardBtn', 'nextBtn']);
+			} else {
+				$('reviewStat').textContent = '';
+				showButtons(['revealBtn']);
+			}
+			return;
+		}
+
+		// Leaderboard or Finished
+		showView('vBoard');
+		const done = s.status === 'Finished';
+		$('boardTitle').textContent = done ? 'Juara kuis' : 'Papan peringkat';
+		const rows = $('rows');
+		rows.innerHTML = '';
+		const list = s.leaderboard || [];
+		const podium = $('podium');
+		podium.innerHTML = '';
+		podium.classList.toggle('hidden', !done || !list.length);
+		if (done) {
+			[1, 0, 2].forEach((i) => {
+				const p = list[i];
+				if (!p) return;
+				const pod = el('div', 'pod p' + (i + 1));
+				pod.append(el('div', 'nm', p.nickname), el('div', 'sc', p.score + ' poin'), el('div', 'bar', String(i + 1)));
+				podium.append(pod);
+			});
+		}
+		list.slice(done ? 3 : 0).forEach((p, i) => {
+			const r = el('div', 'row');
+			r.append(el('span', 'pos', String(i + 1 + (done ? 3 : 0))), el('span', 'nm', p.nickname), el('span', '', p.score + ' poin'));
+			rows.append(r);
+		});
+		showButtons(done ? ['closeBtn'] : ['nextBtn']);
+	};
+
+	const refresh = async () => {
+		if (busy) return;
+		try { render(await call('host_state', { session })); }
+		catch (e) { $('err').textContent = e.message; }
+	};
+
+	const act = async (action, player) => {
+		if (busy) return;
+		if (action === 'end' && !confirm('Akhiri kuis sekarang?')) return;
+		busy = true;
+		try { render(await call('host_action', { session, action, player }, true)); }
+		catch (e) { $('err').textContent = e.message; }
+		finally { busy = false; }
+	};
+
+	$('startBtn').addEventListener('click', () => act('start'));
+	$('revealBtn').addEventListener('click', () => act('reveal'));
+	$('boardBtn').addEventListener('click', () => act('leaderboard'));
+	$('nextBtn').addEventListener('click', () => act('next'));
+	$('endBtn').addEventListener('click', () => act('end'));
+	$('closeBtn').addEventListener('click', () => window.close());
+
+	setInterval(() => {
+		if (!state || state.status !== 'Question') return;
+		$('timer').textContent = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
+	}, 250);
+
+	refresh();
+	setInterval(refresh, 1000);
+})();
+</script>
+{% endraw %}
+</body>
+</html>

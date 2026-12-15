@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c0d20">
+<title>SSB Live Quiz</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap">
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+{% raw %}
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+	font-family: 'Figtree', system-ui, sans-serif;
+	background: linear-gradient(160deg, #7c0d20, #4a0a13);
+	color: #ffffff;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
+}
+.top {
+	display: flex; align-items: center; justify-content: space-between; gap: 12px;
+	padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+	font-weight: 700;
+}
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand b { color: #f5c518; }
+.chip { background: rgba(255,255,255,.14); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
+main { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 16px; }
+.center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
+.card { background: #ffffff; color: #1c1917; border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
+.card h1 { margin: 0 0 4px; font-size: 22px; }
+.card p { margin: 0 0 16px; color: #57534e; }
+input {
+	width: 100%; font: inherit; font-size: 22px; font-weight: 800; text-align: center;
+	padding: 14px; border: 2px solid #ebe8e4; border-radius: 14px; margin-bottom: 12px; color: #1c1917;
+}
+input:focus { outline: none; border-color: #7c0d20; }
+button.primary {
+	width: 100%; font: inherit; font-size: 18px; font-weight: 800; padding: 14px; border: 0; border-radius: 14px;
+	background: #f5c518; color: #1c1917; cursor: pointer;
+}
+button.primary:disabled { opacity: .5; }
+.error { color: #b42318; font-weight: 700; min-height: 20px; margin: 4px 0 0; }
+.big { font-size: 64px; line-height: 1; }
+.muted { opacity: .8; }
+.qhead { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.timer {
+	width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center;
+	background: #f5c518; color: #1c1917; font-size: 20px; font-weight: 800;
+}
+.question { background: #ffffff; color: #1c1917; border-radius: 18px; padding: 16px; font-size: 20px; font-weight: 700; text-align: center; }
+.question img { display: block; max-width: 100%; max-height: 28vh; margin: 0 auto 10px; border-radius: 12px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 46vh; }
+.tile {
+	border: 0; border-radius: 18px; padding: 14px; font: inherit; font-size: 17px; font-weight: 700; text-align: left;
+	color: #ffffff; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer;
+	box-shadow: inset 0 -5px 0 rgba(0,0,0,.18);
+}
+.tile .key { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.22); font-weight: 800; }
+.tile.A { background: #b91c3c; }
+.tile.B { background: #1d4ed8; }
+.tile.C { background: #d4a106; color: #1c1917; }
+.tile.D { background: #15803d; }
+.tile.dim { opacity: .35; }
+.tile.picked { outline: 4px solid #ffffff; }
+.result { font-size: 30px; font-weight: 800; }
+.good { color: #86efac; }
+.bad { color: #fda4af; }
+.board { width: 100%; max-width: 420px; background: rgba(255,255,255,.1); border-radius: 18px; padding: 8px; text-align: left; }
+.board div { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; font-weight: 700; }
+.board div.me { background: #f5c518; color: #1c1917; }
+.dots span { display: inline-block; width: 10px; height: 10px; margin: 0 4px; border-radius: 999px; background: #f5c518; animation: b 1s infinite alternate; }
+.dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes b { from { opacity: .25; transform: translateY(0); } to { opacity: 1; transform: translateY(-6px); } }
+.hidden { display: none !important; }
+</style>
+{% endraw %}
+</head>
+<body data-pin="{{ pin }}" data-name="{{ full_name | e }}" data-signed-in="{{ 1 if signed_in else 0 }}">
+<div class="top">
+	<div class="brand">✦ <span><b>SSB</b> Live Quiz</span></div>
+	<div class="chip hidden" id="meChip"></div>
+</div>
+<main id="app">
+	<!-- Join -->
+	<section class="center" id="vJoin">
+		<div class="card">
+			<h1>Masukkan PIN</h1>
+			<p>Lihat PIN di layar host.</p>
+			<input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
+			<input id="nick" maxlength="20" autocomplete="nickname" placeholder="Nama panggilan">
+			<button class="primary" id="joinBtn">Masuk</button>
+			<div class="error" id="joinErr"></div>
+		</div>
+	</section>
+
+	<!-- Lobby -->
+	<section class="center hidden" id="vLobby">
+		<div class="big">🎉</div>
+		<h2 style="margin:0">Kamu sudah masuk!</h2>
+		<div class="muted">Tunggu host memulai kuis…</div>
+		<div class="dots"><span></span><span></span><span></span></div>
+	</section>
+
+	<!-- Question -->
+	<section class="hidden" id="vQuestion" style="display:flex;flex-direction:column;gap:12px;flex:1">
+		<div class="qhead"><span id="qNum"></span><span class="timer" id="qTimer">20</span></div>
+		<div class="question" id="qText"></div>
+		<div class="tiles" id="qTiles"></div>
+	</section>
+
+	<!-- Answered -->
+	<section class="center hidden" id="vAnswered">
+		<div class="big">⏳</div>
+		<h2 style="margin:0">Jawaban terkunci</h2>
+		<div class="muted">Tunggu host membahas jawabannya…</div>
+	</section>
+
+	<!-- Review -->
+	<section class="center hidden" id="vReview">
+		<div class="big" id="rIcon"></div>
+		<div class="result" id="rText"></div>
+		<div id="rPoints" class="muted"></div>
+		<div class="chip" id="rCorrect"></div>
+		<div class="chip" id="rRank"></div>
+	</section>
+
+	<!-- Finished -->
+	<section class="center hidden" id="vFinished">
+		<div class="big">🏆</div>
+		<h2 style="margin:0">Kuis selesai</h2>
+		<div class="result" id="fRank"></div>
+		<div class="muted" id="fScore"></div>
+		<div class="board" id="fBoard"></div>
+		<button class="primary" style="max-width:420px" id="againBtn">Main lagi dengan PIN lain</button>
+	</section>
+</main>
+
+{% raw %}
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	const views = ['vJoin', 'vLobby', 'vQuestion', 'vAnswered', 'vReview', 'vFinished'];
+	const show = (id) => views.forEach((v) => $(v).classList.toggle('hidden', v !== id));
+	const body = document.body;
+	const signedIn = body.dataset.signedIn === '1';
+	let me = null; // {session, player, token, nickname}
+	let state = null;
+	let timerEnd = 0;
+	let lastKey = '';
+	let sending = false;
+
+	const call = async (method, args, post) => {
+		const url = '/api/method/lms_feature.live_quiz.' + method;
+		const opts = { headers: { Accept: 'application/json' }, credentials: 'same-origin' };
+		let target = url;
+		if (post) {
+			opts.method = 'POST';
+			opts.headers['Content-Type'] = 'application/json';
+			if (window.frappe && frappe.csrf_token) opts.headers['X-Frappe-CSRF-Token'] = frappe.csrf_token;
+			opts.body = JSON.stringify(args);
+		} else {
+			target += '?' + new URLSearchParams(args).toString();
+		}
+		const res = await fetch(target, opts);
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let msg = 'Terjadi kesalahan, coba lagi.';
+			try {
+				const list = JSON.parse(data._server_messages || '[]');
+				if (list.length) msg = JSON.parse(list[0]).message || msg;
+			} catch (e) { /* keep default */ }
+			const err = new Error(msg.replace(/<[^>]*>/g, ''));
+			err.status = res.status;
+			throw err;
+		}
+		return data.message;
+	};
+
+	const storeKey = (pin) => 'ssb-live-quiz:' + pin;
+
+	// ---------- join ----------
+	const pinInput = $('pin');
+	const nickInput = $('nick');
+	pinInput.value = body.dataset.pin || '';
+	if (signedIn) nickInput.value = body.dataset.name || '';
+
+	const tryResume = () => {
+		const pin = pinInput.value;
+		if (pin.length !== 6) return false;
+		try {
+			const saved = JSON.parse(localStorage.getItem(storeKey(pin)) || 'null');
+			if (saved && saved.token) { me = saved; return true; }
+		} catch (e) { /* ignore */ }
+		return false;
+	};
+
+	const join = async () => {
+		const pin = pinInput.value.replace(/\D/g, '');
+		$('joinErr').textContent = '';
+		if (pin.length !== 6) { $('joinErr').textContent = 'PIN terdiri dari 6 angka.'; return; }
+		if (!nickInput.value.trim() && !signedIn) { $('joinErr').textContent = 'Isi nama panggilan.'; return; }
+		$('joinBtn').disabled = true;
+		try {
+			me = await call('join', { pin, nickname: nickInput.value.trim() }, true);
+			me.pin = pin;
+			localStorage.setItem(storeKey(pin), JSON.stringify(me));
+			start();
+		} catch (e) {
+			$('joinErr').textContent = e.message;
+		} finally {
+			$('joinBtn').disabled = false;
+		}
+	};
+	$('joinBtn').addEventListener('click', join);
+	[pinInput, nickInput].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); }));
+	$('againBtn').addEventListener('click', () => {
+		if (me && me.pin) localStorage.removeItem(storeKey(me.pin));
+		me = null; state = null; lastKey = '';
+		pinInput.value = '';
+		$('meChip').classList.add('hidden');
+		show('vJoin');
+	});
+
+	// ---------- render ----------
+	const render = (s) => {
+		state = s;
+		$('meChip').textContent = s.nickname + ' · ' + s.score + ' poin';
+		$('meChip').classList.remove('hidden');
+		const key = s.status + ':' + s.index + ':' + (s.answered ? 1 : 0);
+		if (s.status === 'Lobby') { show('vLobby'); lastKey = key; return; }
+		if (s.status === 'Question') {
+			if (s.answered) { show('vAnswered'); lastKey = key; return; }
+			timerEnd = Date.now() + (s.time_left || 0) * 1000;
+			if (key !== lastKey) drawQuestion(s);
+			show('vQuestion');
+			lastKey = key;
+			return;
+		}
+		if (s.status === 'Review' || s.status === 'Leaderboard') {
+			const ok = s.is_correct;
+			$('rIcon').textContent = s.answered ? (ok ? '✅' : '❌') : '⌛';
+			$('rText').textContent = s.answered ? (ok ? 'Benar!' : 'Belum tepat') : 'Waktu habis';
+			$('rText').className = 'result ' + (ok ? 'good' : 'bad');
+			$('rPoints').textContent = ok ? '+' + s.points + ' poin' : '+0 poin';
+			const right = (s.question.options || []).find((o) => o.key === s.correct);
+			$('rCorrect').textContent = right ? 'Jawaban benar: ' + right.key + '. ' + right.text : '';
+			$('rRank').textContent = 'Peringkat ' + s.rank + ' dari ' + s.players + ' · total ' + s.score + ' poin';
+			show('vReview');
+			lastKey = key;
+			return;
+		}
+		if (s.status === 'Finished') {
+			$('fRank').textContent = 'Peringkat ' + s.rank + ' dari ' + s.players;
+			$('fScore').textContent = s.score + ' poin · ' + (s.correct_count || 0) + ' jawaban benar';
+			$('fBoard').innerHTML = '';
+			(s.leaderboard || []).forEach((row, i) => {
+				const div = document.createElement('div');
+				if (row.name === me.player) div.className = 'me';
+				const left = document.createElement('span');
+				left.textContent = (i + 1) + '. ' + row.nickname;
+				const right = document.createElement('span');
+				right.textContent = row.score;
+				div.append(left, right);
+				$('fBoard').append(div);
+			});
+			show('vFinished');
+			lastKey = key;
+		}
+	};
+
+	const drawQuestion = (s) => {
+		$('qNum').textContent = 'Soal ' + (s.index + 1) + ' / ' + s.total;
+		const q = s.question;
+		$('qText').innerHTML = '';
+		if (q.image) {
+			const img = document.createElement('img');
+			img.src = q.image; img.alt = '';
+			$('qText').append(img);
+		}
+		$('qText').append(document.createTextNode(q.text));
+		$('qTiles').innerHTML = '';
+		q.options.forEach((o) => {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'tile ' + o.key;
+			const k = document.createElement('span');
+			k.className = 'key'; k.textContent = o.key;
+			const t = document.createElement('span');
+			t.textContent = o.text;
+			b.append(k, t);
+			b.addEventListener('click', () => pick(o.key, b));
+			$('qTiles').append(b);
+		});
+	};
+
+	const pick = async (choice, btn) => {
+		if (sending || !state) return;
+		sending = true;
+		document.querySelectorAll('.tile').forEach((t) => t.classList.add('dim'));
+		btn.classList.remove('dim'); btn.classList.add('picked');
+		try {
+			await call('answer', { session: me.session, player: me.player, token: me.token, index: state.index, choice }, true);
+			show('vAnswered');
+		} catch (e) {
+			document.querySelectorAll('.tile').forEach((t) => t.classList.remove('dim', 'picked'));
+			alert(e.message);
+		} finally {
+			sending = false;
+		}
+	};
+
+	setInterval(() => {
+		if (!state || state.status !== 'Question') return;
+		const left = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
+		$('qTimer').textContent = left;
+	}, 250);
+
+	// ---------- polling ----------
+	let polling = false;
+	const poll = async () => {
+		if (!me || polling) return;
+		polling = true;
+		try {
+			render(await call('player_state', { session: me.session, player: me.player, token: me.token }));
+		} catch (e) {
+			if (e.status === 403 || e.status === 404) {
+				if (me && me.pin) localStorage.removeItem(storeKey(me.pin));
+				me = null; state = null;
+				$('meChip').classList.add('hidden');
+				show('vJoin');
+				$('joinErr').textContent = 'Sesi berakhir atau kamu dikeluarkan. Masuk lagi dengan PIN.';
+			}
+		} finally {
+			polling = false;
+		}
+	};
+	const start = () => { poll(); };
+	setInterval(poll, 1200);
+
+	if (tryResume()) start(); else show('vJoin');
+})();
+</script>
+{% endraw %}
+</body>
+</html>

@@ -1,0 +1,42 @@
+# LMS Feature (SSb Hj. Hesti)
+
+Add-ons for the SSB fork of Frappe Learning (`lms-barmu`, branch `ssb-main`).
+Requires the `lms` app. Frappe 15.
+
+## Live Quiz
+
+A Kahoot-style live quiz.
+
+- **Build a quiz.** Staff (Moderator, Course Creator, System Manager) open
+  `/app/live-quiz`, add questions (2 to 4 answers, the correct one, time limit,
+  points) and save. A Course Creator can host only their own quizzes.
+- **Start.** On the quiz, press **Start live session**. The host screen opens at
+  `/quiz/host` with a 6-digit PIN and a QR code. Put it on the projector.
+- **Join.** Players open `/play` on a phone (or scan the QR), type the PIN and a
+  nickname. Guests need no account. A signed-in user plays the same way; their
+  name is filled in and their results are linked to their user.
+- **Run it.** The host decides every step: *Mulai kuis* → question with a
+  countdown → *Tampilkan jawaban* (the right answer, how many chose each answer
+  and who) → *Papan peringkat* → *Soal berikutnya* → … → podium.
+- **Scoring.** A right answer earns between half and all of the question's
+  points, more for a faster answer. A wrong or missing answer earns 0. Points
+  are worked out on the server.
+- **Results** stay in the desk: *Live Quiz Session*, *Live Quiz Player* (score,
+  correct answers, user if signed in) and *Live Quiz Answer* (every answer with
+  its response time).
+
+Question images must be **public** files, or guests will not see them.
+
+## Install on a bench
+
+```bash
+cd /workspace/frappe-bench            # or the server's bench folder
+bench get-app https://github.com/baramuttaqien-alt/lms-feature.git --branch ssb-main
+bench --site <site> install-app lms_feature
+bench --site <site> migrate
+bench build --app lms_feature
+bench --site <site> clear-cache
+```
+
+Updating later: `cd apps/lms_feature && git pull`, then `migrate`, `build` and
+`clear-cache` as above.
