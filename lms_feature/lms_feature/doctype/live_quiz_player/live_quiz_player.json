@@ -6,6 +6,7 @@
  "field_order": [
   "session",
   "nickname",
+  "avatar",
   "user",
   "column_break_p",
   "score",
@@ -29,6 +30,12 @@
    "label": "Nickname",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "avatar",
+   "fieldtype": "Data",
+   "label": "Avatar",
+   "read_only": 1
   },
   {
    "fieldname": "user",

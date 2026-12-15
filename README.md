@@ -12,12 +12,18 @@ A Kahoot-style live quiz.
   points) and save. A Course Creator can host only their own quizzes.
 - **Start.** On the quiz, press **Start live session**. The host screen opens at
   `/quiz/host` with a 6-digit PIN and a QR code. Put it on the projector.
-- **Join.** Players open `/play` on a phone (or scan the QR), type the PIN and a
-  nickname. Guests need no account. A signed-in user plays the same way; their
-  name is filled in and their results are linked to their user.
+- **Join.** Players open `/play` on a phone (or scan the QR), type the PIN, pick
+  one of 12 characters (Soto, Sate, Tempe, Kerupuk, Jeruk, Es Teh, Cabai, Telur,
+  Perkedel, Bawang, Anak Ayam, Kopi) and a nickname. They can change character
+  while waiting in the lobby. Guests need no account. A signed-in user plays the
+  same way; their name is filled in and their results are linked to their user.
 - **Run it.** The host decides every step: *Mulai kuis* → question with a
   countdown → *Tampilkan jawaban* (the right answer, how many chose each answer
   and who) → *Papan peringkat* → *Soal berikutnya* → … → podium.
+- **Effects.** Countdown ring, answer tiles with shapes, a chart of who chose
+  what (with their characters), streaks ("3x beruntun"), rank movement, a
+  leaderboard, a podium with the winners' characters and confetti. At the end
+  each player gets badges: Juara 1, Podium, Sempurna, Beruntun, Kilat, Aktif.
 - **Scoring.** A right answer earns between half and all of the question's
   points, more for a faster answer. A wrong or missing answer earns 0. Points
   are worked out on the server.
@@ -26,6 +32,7 @@ A Kahoot-style live quiz.
   its response time).
 
 Question images must be **public** files, or guests will not see them.
+The characters and effects are in `public/live_quiz/`, so run `bench build --app lms_feature` after installing or updating.
 
 ## Install on a bench
 

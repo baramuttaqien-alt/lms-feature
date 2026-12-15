@@ -31,6 +31,22 @@ ACTIVE = ("Lobby", "Question", "Review", "Leaderboard")
 HOST_ROLES = {"System Manager", "Moderator", "Course Creator"}
 GRACE_SECONDS = 1.5
 NICKNAME_MAX = 20
+# The preset characters a player can pick (drawn in public/live_quiz/avatars.js).
+AVATARS = (
+	"soto",
+	"sate",
+	"tempe",
+	"kerupuk",
+	"jeruk",
+	"esteh",
+	"cabai",
+	"telur",
+	"perkedel",
+	"bawang",
+	"ayam",
+	"kopi",
+)
+STREAK_BADGE = 3
 BLOCKED_WORDS = {
 	"anjing",
 	"bangsat",
@@ -69,6 +85,10 @@ def clean_nickname(raw: str) -> str:
 	if words & BLOCKED_WORDS:
 		frappe.throw(_("Please choose another nickname."))
 	return name
+
+
+def clean_avatar(raw: str | None) -> str:
+	return raw if raw in AVATARS else random.choice(AVATARS)
 
 
 def _snapshot(quiz) -> list[dict]:
@@ -161,7 +181,7 @@ def _player(session_name: str, player: str, token: str) -> frappe._dict:
 	row = frappe.db.get_value(
 		"Live Quiz Player",
 		player,
-		["name", "session", "nickname", "user", "score", "correct_count", "token"],
+		["name", "session", "nickname", "avatar", "user", "score", "correct_count", "token"],
 		as_dict=True,
 	)
 	if not row or row.session != session_name or not secrets.compare_digest(row.token or "", token or ""):
@@ -169,18 +189,82 @@ def _player(session_name: str, player: str, token: str) -> frappe._dict:
 	return row
 
 
-def _leaderboard(session_name: str, limit: int = 10) -> list[dict]:
-	return frappe.get_all(
+def _standings(s) -> list[dict]:
+	"""Every player in rank order, with the rank they had before the current
+	question was scored (so the screens can show who moved up)."""
+	players = frappe.get_all(
 		"Live Quiz Player",
-		{"session": session_name},
-		["name", "nickname", "score", "correct_count"],
+		{"session": s.name},
+		["name", "nickname", "avatar", "score", "correct_count", "creation"],
 		order_by="score desc, creation asc",
-		limit=limit,
 	)
+	gained = {}
+	if s.status in ("Review", "Leaderboard", "Finished"):
+		for a in frappe.get_all(
+			"Live Quiz Answer",
+			{"session": s.name, "question_index": s.current_index},
+			["player", "points"],
+		):
+			gained[a.player] = a.points or 0
+	before = sorted(players, key=lambda p: (-((p.score or 0) - gained.get(p.name, 0)), p.creation))
+	prev = {p.name: i + 1 for i, p in enumerate(before)}
+	return [
+		{
+			"name": p.name,
+			"nickname": p.nickname,
+			"avatar": p.avatar,
+			"score": p.score or 0,
+			"correct_count": p.correct_count or 0,
+			"gained": gained.get(p.name, 0),
+			"rank": i + 1,
+			"prev_rank": prev[p.name],
+		}
+		for i, p in enumerate(players)
+	]
 
 
-def _rank(session_name: str, score: int) -> int:
-	return frappe.db.count("Live Quiz Player", {"session": session_name, "score": (">", score)}) + 1
+def _streaks(session_name: str, player: str, upto: int) -> tuple[int, int]:
+	"""(current streak ending at question `upto`, best streak) of right answers.
+	A wrong or missing answer breaks a streak."""
+	right = {
+		a.question_index
+		for a in frappe.get_all(
+			"Live Quiz Answer",
+			{"session": session_name, "player": player, "is_correct": 1},
+			["question_index"],
+		)
+	}
+	best = run = 0
+	for i in range(upto + 1):
+		run = run + 1 if i in right else 0
+		best = max(best, run)
+	return run, best
+
+
+def _badges(s, me: dict, total: int) -> list[str]:
+	badges = []
+	if me["rank"] == 1:
+		badges.append("juara")
+	elif me["rank"] <= 3:
+		badges.append("podium")
+	if total and me["correct_count"] >= total:
+		badges.append("sempurna")
+	_run, best = _streaks(s.name, me["name"], total - 1)
+	if best >= STREAK_BADGE:
+		badges.append("beruntun")
+	fastest = frappe.get_all(
+		"Live Quiz Answer",
+		{"session": s.name, "is_correct": 1},
+		["player"],
+		order_by="response_ms asc",
+		limit=1,
+	)
+	if fastest and fastest[0].player == me["name"]:
+		badges.append("kilat")
+	answered = frappe.db.count("Live Quiz Answer", {"session": s.name, "player": me["name"]})
+	if total and answered >= total:
+		badges.append("aktif")
+	return badges
 
 
 def _new_pin() -> str:
@@ -241,7 +325,7 @@ def host_state(session: str) -> dict:
 	players = frappe.get_all(
 		"Live Quiz Player",
 		{"session": session},
-		["name", "nickname", "score"],
+		["name", "nickname", "avatar", "score"],
 		order_by="creation asc",
 	)
 	state = {
@@ -266,20 +350,26 @@ def host_state(session: str) -> dict:
 		answers = frappe.get_all(
 			"Live Quiz Answer",
 			{"session": session, "question_index": s.current_index},
-			["nickname", "choice", "is_correct", "points"],
+			["player", "nickname", "choice", "is_correct", "points"],
 			order_by="response_ms asc",
 		)
+		avatar_of = {p.name: p.avatar for p in players}
 		state["answered"] = len(answers)
 		if s.status in ("Review", "Leaderboard"):
 			state["distribution"] = {
 				o["key"]: sum(1 for a in answers if a.choice == o["key"]) for o in q["options"]
 			}
 			state["by_option"] = {
-				o["key"]: [a.nickname for a in answers if a.choice == o["key"]] for o in q["options"]
+				o["key"]: [
+					{"nickname": a.nickname, "avatar": avatar_of.get(a.player)}
+					for a in answers
+					if a.choice == o["key"]
+				]
+				for o in q["options"]
 			}
 			state["no_answer"] = len(players) - len(answers)
 	if s.status in ("Leaderboard", "Finished"):
-		state["leaderboard"] = _leaderboard(session)
+		state["leaderboard"] = _standings(s)[:10]
 	return state
 
 
@@ -323,7 +413,7 @@ def host_action(session: str, action: str, player: str | None = None) -> dict:
 # a whole room may join within the same minute.
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=300, seconds=60)
-def join(pin: str, nickname: str | None = None) -> dict:
+def join(pin: str, nickname: str | None = None, avatar: str | None = None) -> dict:
 	pin = re.sub(r"\D", "", pin or "")
 	name = frappe.db.get_value(
 		"Live Quiz Session", {"pin": pin, "status": ("in", ACTIVE)}, "name", order_by="creation desc"
@@ -338,10 +428,19 @@ def join(pin: str, nickname: str | None = None) -> dict:
 
 	if signed_in:
 		existing = frappe.db.get_value(
-			"Live Quiz Player", {"session": name, "user": user}, ["name", "token", "nickname"], as_dict=True
+			"Live Quiz Player",
+			{"session": name, "user": user},
+			["name", "token", "nickname", "avatar"],
+			as_dict=True,
 		)
 		if existing:
-			return {"session": name, "player": existing.name, "token": existing.token, "nickname": existing.nickname}
+			return {
+				"session": name,
+				"player": existing.name,
+				"token": existing.token,
+				"nickname": existing.nickname,
+				"avatar": existing.avatar,
+			}
 		nickname = nickname or frappe.utils.get_fullname(user)
 
 	nickname = clean_nickname(nickname)
@@ -358,6 +457,7 @@ def join(pin: str, nickname: str | None = None) -> dict:
 			"doctype": "Live Quiz Player",
 			"session": name,
 			"nickname": nickname,
+			"avatar": clean_avatar(avatar),
 			"user": user if signed_in else None,
 			"token": token,
 			"score": 0,
@@ -366,7 +466,20 @@ def join(pin: str, nickname: str | None = None) -> dict:
 	)
 	# Players hold no rights on this doctype; joining is the only way in.
 	player.insert(ignore_permissions=True)
-	return {"session": name, "player": player.name, "token": token, "nickname": nickname}
+	return {"session": name, "player": player.name, "token": token, "nickname": nickname, "avatar": player.avatar}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def set_avatar(session: str, player: str, token: str, avatar: str) -> dict:
+	"""Change character while waiting in the lobby."""
+	s = _session(session)
+	_player(session, player, token)
+	if s.status != "Lobby":
+		frappe.throw(_("The quiz has started."))
+	if avatar not in AVATARS:
+		frappe.throw(_("Unknown character."))
+	frappe.db.set_value("Live Quiz Player", player, "avatar", avatar)
+	return {"avatar": avatar}
 
 
 # No rate limit on polling and answering: many phones share one IP, and each
@@ -382,8 +495,11 @@ def player_state(session: str, player: str, token: str) -> dict:
 		"total": total,
 		"title": s.quiz_title,
 		"nickname": p.nickname,
+		"avatar": p.avatar,
 		"score": p.score,
 	}
+	if s.status == "Lobby":
+		state["players"] = frappe.db.count("Live Quiz Player", {"session": session})
 	if s.status in ("Question", "Review", "Leaderboard") and 0 <= s.current_index < total:
 		q = s.questions[s.current_index]
 		state["question"] = {
@@ -406,11 +522,24 @@ def player_state(session: str, player: str, token: str) -> dict:
 			state["is_correct"] = bool(mine and mine.is_correct)
 			state["points"] = mine.points if mine else 0
 	if s.status in ("Review", "Leaderboard", "Finished"):
-		state["rank"] = _rank(session, p.score)
-		state["players"] = frappe.db.count("Live Quiz Player", {"session": session})
-	if s.status == "Finished":
-		state["leaderboard"] = _leaderboard(session, 5)
-		state["correct_count"] = p.correct_count
+		standings = _standings(s)
+		me = next((r for r in standings if r["name"] == p.name), None)
+		state["players"] = len(standings)
+		if me:
+			state["rank"] = me["rank"]
+			state["prev_rank"] = me["prev_rank"]
+			state["score"] = me["score"]
+		if s.status in ("Review", "Leaderboard"):
+			state["streak"] = _streaks(session, p.name, s.current_index)[0]
+		if s.status == "Finished":
+			state["podium"] = [
+				{k: r[k] for k in ("name", "nickname", "avatar", "score")} for r in standings[:3]
+			]
+			state["leaderboard"] = [
+				{k: r[k] for k in ("name", "nickname", "avatar", "score")} for r in standings[:5]
+			]
+			state["correct_count"] = p.correct_count
+			state["badges"] = _badges(s, me, total) if me else []
 	return state
 
 

@@ -5,190 +5,599 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#7c0d20">
 <title>SSB Live Quiz</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&display=swap">
 <script>window.frappe = window.frappe || {};</script>
 <!-- csrf_token -->
+<script src="/assets/lms_feature/live_quiz/avatars.js?v={{ v }}"></script>
+<script src="/assets/lms_feature/live_quiz/ui.js?v={{ v }}"></script>
 {% raw %}
 <style>
-* { box-sizing: border-box; }
+:root {
+	--maroon: #7c0d20; --maroon-d: #4a0a13; --maroon-l: #a3243a;
+	--gold: #f5c518; --gold-d: #c99a00; --ink: #1c1917; --muted: #78716c; --cream: #f5f4f2;
+	--good: #16a36a; --bad: #d42a4a;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; min-height: 100%; }
 body {
-	font-family: 'Figtree', system-ui, sans-serif;
-	background: linear-gradient(160deg, #7c0d20, #4a0a13);
-	color: #ffffff;
-	min-height: 100dvh;
-	display: flex;
-	flex-direction: column;
+	font-family: 'Figtree', system-ui, sans-serif; color: #fff; min-height: 100dvh;
+	display: flex; flex-direction: column; overflow-x: hidden;
+	background: radial-gradient(130% 70% at 50% -10%, var(--maroon-l) 0%, var(--maroon) 45%, var(--maroon-d) 100%);
+	transition: background .5s ease;
 }
+body.good { background: radial-gradient(130% 70% at 50% -10%, #3ddc97 0%, #12a064 45%, #0a5e3a 100%); }
+body.bad { background: radial-gradient(130% 70% at 50% -10%, #ff6b7f 0%, #c4102b 45%, #6d0718 100%); }
+body.idle { background: radial-gradient(130% 70% at 50% -10%, #a8a29e 0%, #57534e 50%, #292524 100%); }
+body::before, body::after {
+	content: ''; position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
+	background: rgba(255,255,255,.06);
+}
+body::before { width: 340px; height: 340px; top: -120px; right: -140px; }
+body::after { width: 260px; height: 260px; bottom: -110px; left: -120px; }
+
 .top {
-	display: flex; align-items: center; justify-content: space-between; gap: 12px;
-	padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
-	font-weight: 700;
+	position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+	padding: calc(env(safe-area-inset-top) + 12px) 16px 6px;
 }
-.brand { display: flex; align-items: center; gap: 8px; }
-.brand b { color: #f5c518; }
-.chip { background: rgba(255,255,255,.14); border-radius: 999px; padding: 4px 12px; font-size: 14px; }
-main { flex: 1; display: flex; flex-direction: column; padding: 16px; gap: 16px; }
-.center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }
-.card { background: #ffffff; color: #1c1917; border-radius: 20px; padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
-.card h1 { margin: 0 0 4px; font-size: 22px; }
-.card p { margin: 0 0 16px; color: #57534e; }
-input {
-	width: 100%; font: inherit; font-size: 22px; font-weight: 800; text-align: center;
-	padding: 14px; border: 2px solid #ebe8e4; border-radius: 14px; margin-bottom: 12px; color: #1c1917;
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 900; letter-spacing: .2px; }
+.brand .spark { width: 28px; height: 28px; border-radius: 10px; background: var(--gold); display: grid; place-items: center; color: var(--maroon); box-shadow: 0 3px 0 var(--gold-d); }
+.brand b { color: var(--gold); }
+.me {
+	display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px;
+	background: rgba(255,255,255,.16); backdrop-filter: blur(8px); font-weight: 800; font-size: 14px;
 }
-input:focus { outline: none; border-color: #7c0d20; }
-button.primary {
-	width: 100%; font: inherit; font-size: 18px; font-weight: 800; padding: 14px; border: 0; border-radius: 14px;
-	background: #f5c518; color: #1c1917; cursor: pointer;
+.me[hidden] { display: none; }
+.me .av { width: 30px; height: 30px; }
+.me .pts { color: var(--gold); }
+
+main { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; padding: 12px 16px calc(env(safe-area-inset-bottom) + 18px); }
+.view { flex: 1; display: none; flex-direction: column; gap: 14px; }
+.view.on { display: flex; animation: rise .45s cubic-bezier(.2,.9,.3,1.2); }
+.center { align-items: center; justify-content: center; text-align: center; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(.98); } to { opacity: 1; transform: none; } }
+
+.card { background: #fff; color: var(--ink); border-radius: 28px; padding: 22px; width: 100%; max-width: 440px; margin: 0 auto; box-shadow: 0 24px 50px rgba(0,0,0,.25); }
+.hero { text-align: center; margin: 10px auto 6px; }
+.hero h1 { margin: 0; font-size: 40px; font-weight: 900; line-height: 1.05; }
+.hero h1 span { color: var(--gold); }
+.hero p { margin: 8px 0 0; opacity: .85; font-weight: 600; }
+.floaters { position: relative; height: 92px; max-width: 440px; width: 100%; margin: 0 auto; }
+.floaters .av { position: absolute; width: 64px; height: 64px; animation: float 3.2s ease-in-out infinite; filter: drop-shadow(0 8px 10px rgba(0,0,0,.25)); }
+.floaters .av:nth-child(1) { left: 8%; top: 18px; transform: rotate(-10deg); }
+.floaters .av:nth-child(2) { left: 50%; margin-left: -40px; width: 80px; height: 80px; top: 0; animation-delay: .4s; }
+.floaters .av:nth-child(3) { right: 8%; top: 22px; animation-delay: .8s; }
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+
+label.lbl { display: block; font-weight: 800; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+input.field {
+	width: 100%; font: inherit; font-size: 20px; font-weight: 800; text-align: center; color: var(--ink);
+	padding: 14px; border: 2px solid #ebe8e4; border-radius: 18px; background: var(--cream); margin-bottom: 14px;
 }
-button.primary:disabled { opacity: .5; }
-.error { color: #b42318; font-weight: 700; min-height: 20px; margin: 4px 0 0; }
-.big { font-size: 64px; line-height: 1; }
-.muted { opacity: .8; }
-.qhead { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
-.timer {
-	width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center;
-	background: #f5c518; color: #1c1917; font-size: 20px; font-weight: 800;
+input.field:focus { outline: none; border-color: var(--maroon); background: #fff; }
+input.pin { font-size: 34px; letter-spacing: 10px; }
+.btn {
+	display: block; width: 100%; font: inherit; font-size: 18px; font-weight: 900; padding: 15px; border: 0; border-radius: 18px;
+	cursor: pointer; transition: transform .08s, box-shadow .08s;
 }
-.question { background: #ffffff; color: #1c1917; border-radius: 18px; padding: 16px; font-size: 20px; font-weight: 700; text-align: center; }
-.question img { display: block; max-width: 100%; max-height: 28vh; margin: 0 auto 10px; border-radius: 12px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1; min-height: 46vh; }
-.tile {
-	border: 0; border-radius: 18px; padding: 14px; font: inherit; font-size: 17px; font-weight: 700; text-align: left;
-	color: #ffffff; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer;
-	box-shadow: inset 0 -5px 0 rgba(0,0,0,.18);
+.btn-gold { background: linear-gradient(180deg, #ffd84d, var(--gold)); color: var(--ink); box-shadow: 0 6px 0 var(--gold-d); }
+.btn-maroon { background: linear-gradient(180deg, #a3243a, var(--maroon)); color: #fff; box-shadow: 0 6px 0 #4a0a13; }
+.btn-ghost { background: rgba(255,255,255,.16); color: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.18); }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+.btn:disabled { opacity: .55; }
+.link { background: none; border: 0; font: inherit; color: var(--maroon); font-weight: 800; margin-top: 12px; cursor: pointer; width: 100%; }
+.error { color: #b42318; font-weight: 800; min-height: 20px; margin-top: 10px; text-align: center; }
+
+/* avatar picker */
+.pick-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.pick-head .big { width: 84px; height: 84px; flex: none; animation: pop .4s cubic-bezier(.2,.9,.3,1.4); }
+.pick-head h2 { margin: 0; font-size: 22px; font-weight: 900; }
+.pick-head p { margin: 2px 0 0; color: var(--muted); font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+.grid button {
+	border: 0; background: var(--cream); border-radius: 18px; padding: 6px; cursor: pointer; position: relative;
+	transition: transform .15s; aspect-ratio: 1;
 }
-.tile .key { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.22); font-weight: 800; }
-.tile.A { background: #b91c3c; }
-.tile.B { background: #1d4ed8; }
-.tile.C { background: #d4a106; color: #1c1917; }
-.tile.D { background: #15803d; }
-.tile.dim { opacity: .35; }
-.tile.picked { outline: 4px solid #ffffff; }
-.result { font-size: 30px; font-weight: 800; }
-.good { color: #86efac; }
-.bad { color: #fda4af; }
-.board { width: 100%; max-width: 420px; background: rgba(255,255,255,.1); border-radius: 18px; padding: 8px; text-align: left; }
-.board div { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; font-weight: 700; }
-.board div.me { background: #f5c518; color: #1c1917; }
-.dots span { display: inline-block; width: 10px; height: 10px; margin: 0 4px; border-radius: 999px; background: #f5c518; animation: b 1s infinite alternate; }
+.grid button svg { width: 100%; height: 100%; display: block; }
+.grid button.sel { background: #fff3c4; box-shadow: 0 0 0 3px var(--gold), 0 6px 14px rgba(201,154,0,.35); transform: translateY(-3px); }
+.grid button.sel::after {
+	content: '✓'; position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%;
+	background: var(--maroon); color: #fff; font-size: 13px; font-weight: 900; display: grid; place-items: center;
+}
+@keyframes pop { from { transform: scale(.6) rotate(-8deg); } to { transform: none; } }
+
+/* lobby */
+.stage { position: relative; width: 190px; height: 190px; display: grid; place-items: center; margin: 6px auto; }
+.stage .ring { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(245,197,24,.5); animation: pulse 2.2s ease-out infinite; }
+.stage .ring:nth-child(2) { animation-delay: 1.1s; }
+@keyframes pulse { from { transform: scale(.7); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+.stage .av { width: 150px; height: 150px; animation: bounce 1.8s ease-in-out infinite; filter: drop-shadow(0 14px 18px rgba(0,0,0,.35)); }
+@keyframes bounce { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-12px) scale(1.02); } 55% { transform: translateY(-12px) scale(1.02); } }
+.name-big { font-size: 26px; font-weight: 900; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.16); font-weight: 800; }
+.pill.gold { background: var(--gold); color: var(--ink); }
+.dots span { display: inline-block; width: 9px; height: 9px; margin: 0 3px; border-radius: 50%; background: var(--gold); animation: dot 1s infinite alternate; }
 .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
-@keyframes b { from { opacity: .25; transform: translateY(0); } to { opacity: 1; transform: translateY(-6px); } }
-.hidden { display: none !important; }
+@keyframes dot { from { opacity: .25; transform: translateY(0); } to { opacity: 1; transform: translateY(-6px); } }
+
+/* bottom sheet */
+.sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: none; }
+.sheet-bg.on { display: block; }
+.sheet {
+	position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: #fff; color: var(--ink);
+	border-radius: 28px 28px 0 0; padding: 18px 18px calc(env(safe-area-inset-bottom) + 18px);
+	transform: translateY(110%); visibility: hidden; transition: transform .3s cubic-bezier(.2,.9,.3,1), visibility 0s .3s; max-width: 520px; margin: 0 auto;
+}
+.sheet.on { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.9,.3,1); }
+.sheet h3 { margin: 0 0 12px; font-size: 20px; font-weight: 900; text-align: center; }
+
+/* question */
+.qbar { display: flex; align-items: center; justify-content: space-between; }
+.timer { position: relative; width: 62px; height: 62px; }
+.timer svg { width: 62px; height: 62px; transform: rotate(-90deg); }
+.timer .num { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 22px; }
+.timer.low .num { color: #ffd0d6; animation: shake .5s infinite; }
+@keyframes shake { 0%,100% { transform: none; } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.qcard { background: #fff; color: var(--ink); border-radius: 24px; padding: 18px; font-size: 19px; font-weight: 800; text-align: center; box-shadow: 0 14px 30px rgba(0,0,0,.2); line-height: 1.3; }
+.qcard img { display: block; max-width: 100%; max-height: 26vh; margin: 0 auto 12px; border-radius: 16px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 44vh; }
+.tile {
+	position: relative; overflow: hidden; border: 0; border-radius: 24px; padding: 14px; font: inherit; font-size: 17px; font-weight: 800;
+	text-align: left; color: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; cursor: pointer;
+	transition: transform .1s, box-shadow .1s, opacity .2s;
+}
+.tile::before, .tile::after { content: ''; position: absolute; border-radius: 50%; border: 10px solid rgba(255,255,255,.12); pointer-events: none; }
+.tile::before { width: 120px; height: 120px; top: -50px; right: -40px; }
+.tile::after { width: 70px; height: 70px; bottom: -30px; left: -20px; border-width: 8px; }
+.tile .shape { width: 40px; height: 40px; border-radius: 14px; background: rgba(255,255,255,.22); display: grid; place-items: center; }
+.tile .shape svg { width: 22px; height: 22px; }
+.tile .txt { position: relative; z-index: 1; }
+.A { background: linear-gradient(160deg, #ef4766, #a10f2c); box-shadow: 0 7px 0 #6e0a1e; }
+.B { background: linear-gradient(160deg, #4d9bff, #1f4fd1); box-shadow: 0 7px 0 #163a99; }
+.C { background: linear-gradient(160deg, #ffd84d, #f0a400); box-shadow: 0 7px 0 #b37a00; color: var(--ink) !important; }
+.D { background: linear-gradient(160deg, #36d68e, #0f8a54); box-shadow: 0 7px 0 #0a5e39; }
+.tile:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.tile.dim { opacity: .3; transform: scale(.96); }
+.tile.picked { transform: scale(1.03); }
+
+/* review */
+.burst { position: relative; width: 170px; height: 170px; display: grid; place-items: center; margin: 0 auto; }
+.burst .rays { position: absolute; inset: -40px; background: repeating-conic-gradient(rgba(255,255,255,.16) 0 10deg, transparent 10deg 24deg); border-radius: 50%; animation: spin 14s linear infinite; mask: radial-gradient(circle, #000 35%, transparent 70%); -webkit-mask: radial-gradient(circle, #000 35%, transparent 70%); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.burst .ico { position: relative; width: 120px; height: 120px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 16px 30px rgba(0,0,0,.25); animation: pop .5s cubic-bezier(.2,.9,.3,1.5); }
+.burst .ico svg { width: 64px; height: 64px; }
+.burst .mini { position: absolute; right: -2px; bottom: -2px; width: 58px; height: 58px; animation: pop .6s .15s both cubic-bezier(.2,.9,.3,1.5); }
+.verdict { font-size: 36px; font-weight: 900; margin: 6px 0 0; }
+.gain { font-size: 30px; font-weight: 900; color: var(--gold); }
+body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chip { display: inline-flex; gap: 6px; align-items: center; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.2); font-weight: 800; font-size: 14px; }
+.chip svg { width: 18px; height: 18px; }
+.chip.flame { background: linear-gradient(90deg, #ffae5c, #f05a00); }
+.rankcard { background: #fff; color: var(--ink); border-radius: 22px; padding: 14px 18px; width: 100%; max-width: 440px; display: flex; align-items: center; gap: 14px; box-shadow: 0 14px 30px rgba(0,0,0,.2); }
+.rankcard .r { font-size: 34px; font-weight: 900; color: var(--maroon); min-width: 54px; text-align: center; }
+.rankcard .t { flex: 1; text-align: left; font-weight: 700; color: var(--muted); }
+.rankcard .t b { display: block; color: var(--ink); font-size: 18px; }
+.answer-card { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 440px; border-radius: 18px; padding: 12px 14px; font-weight: 800; text-align: left; }
+.answer-card .shape { width: 30px; height: 30px; flex: none; border-radius: 10px; background: rgba(255,255,255,.25); display: grid; place-items: center; }
+.answer-card .shape svg { width: 16px; height: 16px; }
+.move { display: inline-flex; align-items: center; gap: 2px; font-weight: 900; }
+.move svg { width: 16px; height: 16px; }
+.move.up { color: #b7ffd9; } .move.down { color: #ffd0d6; }
+
+/* finished */
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; width: 100%; max-width: 440px; margin: 0 auto; }
+.pod { flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.pod .av { width: 64px; height: 64px; position: relative; animation: pop .6s both cubic-bezier(.2,.9,.3,1.4); }
+.pod.p1 .av { width: 84px; height: 84px; }
+.pod .crown { width: 38px; margin-bottom: -10px; position: relative; z-index: 2; animation: pop .6s .6s both cubic-bezier(.2,.9,.3,1.6); }
+.pod .nm { font-weight: 900; font-size: 14px; margin-top: 4px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod .sc { font-size: 12px; font-weight: 700; opacity: .8; margin-bottom: 6px; }
+.pod .block { width: 100%; border-radius: 16px 16px 0 0; display: grid; place-items: center; font-size: 30px; font-weight: 900; transform-origin: bottom; animation: grow .7s cubic-bezier(.2,.9,.3,1.1) both; }
+.pod.p1 .block { height: 120px; background: linear-gradient(180deg, #ffd84d, #f0a400); color: var(--ink); animation-delay: .35s; }
+.pod.p2 .block { height: 88px; background: linear-gradient(180deg, #e6e1dc, #b8b0a8); color: var(--ink); animation-delay: .2s; }
+.pod.p3 .block { height: 66px; background: linear-gradient(180deg, #e8a067, #b0612a); animation-delay: .05s; }
+.pod .me-tag { font-size: 11px; font-weight: 900; background: var(--gold); color: var(--ink); border-radius: 999px; padding: 2px 8px; margin-top: 2px; }
+@keyframes grow { from { transform: scaleY(0); } to { transform: none; } }
+.result { background: #fff; color: var(--ink); border-radius: 28px; padding: 18px; width: 100%; max-width: 440px; margin: 0 auto; box-shadow: 0 20px 40px rgba(0,0,0,.25); }
+.result .head { display: flex; align-items: center; gap: 12px; }
+.result .head .av { width: 58px; height: 58px; flex: none; }
+.result .head b { font-size: 20px; display: block; }
+.result .head span { color: var(--muted); font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.stat { border-radius: 18px; padding: 10px 6px; text-align: center; color: #fff; font-weight: 700; font-size: 12px; position: relative; overflow: hidden; }
+.stat b { display: block; font-size: 22px; font-weight: 900; }
+.stat::after { content: ''; position: absolute; width: 60px; height: 60px; border-radius: 50%; border: 8px solid rgba(255,255,255,.15); top: -24px; right: -20px; }
+.s1 { background: linear-gradient(160deg, #a3243a, #7c0d20); }
+.s2 { background: linear-gradient(160deg, #ffd84d, #f0a400); color: var(--ink); }
+.s3 { background: linear-gradient(160deg, #36d68e, #0f8a54); }
+.section-t { font-weight: 900; font-size: 17px; margin: 6px 0 10px; }
+.badges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.badge { text-align: center; animation: pop .5s both cubic-bezier(.2,.9,.3,1.5); }
+.badge-ico { width: 62px; height: 62px; border-radius: 50%; margin: 0 auto 4px; display: grid; place-items: center; box-shadow: inset 0 -4px 0 rgba(0,0,0,.15), 0 6px 12px rgba(0,0,0,.12); }
+.badge-ico svg { width: 30px; height: 30px; }
+.badge-l { font-weight: 900; font-size: 13px; }
+.badge-h { font-size: 11px; color: var(--muted); font-weight: 600; }
+.nobadge { color: var(--muted); font-weight: 600; text-align: center; padding: 6px 0; }
+.list { display: flex; flex-direction: column; gap: 6px; }
+.lrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: var(--cream); font-weight: 800; }
+.lrow.mine { background: #fff3c4; box-shadow: inset 0 0 0 2px var(--gold); }
+.lrow .pos { width: 22px; color: var(--maroon); text-align: center; }
+.lrow .av { width: 34px; height: 34px; flex: none; }
+.lrow .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av svg { width: 100%; height: 100%; display: block; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 {% endraw %}
 </head>
 <body data-pin="{{ pin }}" data-name="{{ full_name | e }}" data-signed-in="{{ 1 if signed_in else 0 }}">
 <div class="top">
-	<div class="brand">✦ <span><b>SSB</b> Live Quiz</span></div>
-	<div class="chip hidden" id="meChip"></div>
+	<div class="brand"><span class="spark">★</span><span><b>SSB</b> Live Quiz</span></div>
+	<div class="me" id="meChip" hidden><span class="av" id="meAv"></span><span id="meName"></span><span class="pts" id="mePts"></span></div>
 </div>
-<main id="app">
-	<!-- Join -->
-	<section class="center" id="vJoin">
+<main>
+	<section class="view" id="vPin">
+		<div class="floaters" id="floaters"></div>
+		<div class="hero"><h1>Siap <span>main</span>?</h1><p>Masukkan PIN yang tampil di layar host</p></div>
 		<div class="card">
-			<h1>Masukkan PIN</h1>
-			<p>Lihat PIN di layar host.</p>
-			<input id="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000">
-			<input id="nick" maxlength="20" autocomplete="nickname" placeholder="Nama panggilan">
-			<button class="primary" id="joinBtn">Masuk</button>
-			<div class="error" id="joinErr"></div>
+			<label class="lbl" for="pin">PIN permainan</label>
+			<input class="field pin" id="pin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••">
+			<button class="btn btn-gold" id="pinBtn">Lanjut</button>
+			<div class="error" id="pinErr"></div>
 		</div>
 	</section>
 
-	<!-- Lobby -->
-	<section class="center hidden" id="vLobby">
-		<div class="big">🎉</div>
-		<h2 style="margin:0">Kamu sudah masuk!</h2>
-		<div class="muted">Tunggu host memulai kuis…</div>
-		<div class="dots"><span></span><span></span><span></span></div>
+	<section class="view" id="vProfile">
+		<div class="card">
+			<div class="pick-head"><div class="big av" id="pickBig"></div><div><h2 id="pickName"></h2><p>Pilih karaktermu</p></div></div>
+			<div class="grid" id="pickGrid"></div>
+			<label class="lbl" for="nick">Nama panggilan</label>
+			<input class="field" id="nick" maxlength="20" autocomplete="nickname" placeholder="Contoh: Budi">
+			<button class="btn btn-maroon" id="joinBtn">Masuk ke kuis</button>
+			<div class="error" id="joinErr"></div>
+			<button class="link" id="backPin">Ubah PIN</button>
+		</div>
 	</section>
 
-	<!-- Question -->
-	<section class="hidden" id="vQuestion" style="display:flex;flex-direction:column;gap:12px;flex:1">
-		<div class="qhead"><span id="qNum"></span><span class="timer" id="qTimer">20</span></div>
-		<div class="question" id="qText"></div>
+	<section class="view center" id="vLobby">
+		<div class="stage"><div class="ring"></div><div class="ring"></div><div class="av" id="lobbyAv"></div></div>
+		<div class="name-big" id="lobbyName"></div>
+		<div class="pill gold">Kamu sudah masuk!</div>
+		<div class="pill" id="lobbyInfo"></div>
+		<div style="opacity:.85;font-weight:700">Tunggu host memulai kuis <span class="dots"><span></span><span></span><span></span></span></div>
+		<button class="btn btn-ghost" style="max-width:260px" id="changeAv">Ganti karakter</button>
+	</section>
+
+	<section class="view" id="vQuestion">
+		<div class="qbar"><span class="pill" id="qNum"></span>
+			<div class="timer" id="timer"><svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="7"/><circle id="timerArc" cx="31" cy="31" r="26" fill="none" stroke="#f5c518" stroke-width="7" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="0"/></svg><span class="num" id="timerNum"></span></div>
+		</div>
+		<div class="qcard" id="qText"></div>
 		<div class="tiles" id="qTiles"></div>
 	</section>
 
-	<!-- Answered -->
-	<section class="center hidden" id="vAnswered">
-		<div class="big">⏳</div>
-		<h2 style="margin:0">Jawaban terkunci</h2>
-		<div class="muted">Tunggu host membahas jawabannya…</div>
+	<section class="view center" id="vAnswered">
+		<div class="stage"><div class="ring"></div><div class="ring"></div><div class="av" id="ansAv"></div></div>
+		<div class="verdict" style="font-size:28px">Jawaban terkirim!</div>
+		<div id="ansPick"></div>
+		<div style="opacity:.85;font-weight:700">Tunggu host membuka jawaban <span class="dots"><span></span><span></span><span></span></span></div>
 	</section>
 
-	<!-- Review -->
-	<section class="center hidden" id="vReview">
-		<div class="big" id="rIcon"></div>
-		<div class="result" id="rText"></div>
-		<div id="rPoints" class="muted"></div>
-		<div class="chip" id="rCorrect"></div>
-		<div class="chip" id="rRank"></div>
+	<section class="view center" id="vReview">
+		<div class="burst"><div class="rays"></div><div class="ico" id="rIco"></div><div class="mini av" id="rAv"></div></div>
+		<div class="verdict" id="rText"></div>
+		<div class="gain" id="rGain"></div>
+		<div class="chips" id="rChips"></div>
+		<div class="rankcard"><div class="r" id="rRank"></div><div class="t" id="rRankT"></div></div>
+		<div class="answer-card" id="rAnswer"></div>
 	</section>
 
-	<!-- Finished -->
-	<section class="center hidden" id="vFinished">
-		<div class="big">🏆</div>
-		<h2 style="margin:0">Kuis selesai</h2>
-		<div class="result" id="fRank"></div>
-		<div class="muted" id="fScore"></div>
-		<div class="board" id="fBoard"></div>
-		<button class="primary" style="max-width:420px" id="againBtn">Main lagi dengan PIN lain</button>
+	<section class="view" id="vFinished">
+		<div class="hero" style="margin-top:0"><h1 style="font-size:32px">Kuis <span>selesai!</span></h1></div>
+		<div class="podium" id="podium"></div>
+		<div class="result">
+			<div class="head"><div class="av" id="fAv"></div><div><b id="fRank"></b><span id="fSub"></span></div></div>
+			<div class="stats"><div class="stat s1"><b id="fScore">0</b>poin</div><div class="stat s2"><b id="fCorrect">0</b>benar</div><div class="stat s3"><b id="fPos">-</b>peringkat</div></div>
+			<div class="section-t">Lencana kamu</div>
+			<div class="badges" id="fBadges"></div>
+			<div class="section-t" style="margin-top:16px">5 besar</div>
+			<div class="list" id="fList"></div>
+		</div>
+		<button class="btn btn-gold" style="max-width:440px;margin:0 auto" id="againBtn">Main lagi dengan PIN lain</button>
 	</section>
 </main>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"><h3>Ganti karakter</h3><div class="grid" id="sheetGrid"></div><button class="btn btn-maroon" id="sheetDone">Simpan</button></div>
 
 {% raw %}
 <script>
 (() => {
 	const $ = (id) => document.getElementById(id);
-	const views = ['vJoin', 'vLobby', 'vQuestion', 'vAnswered', 'vReview', 'vFinished'];
-	const show = (id) => views.forEach((v) => $(v).classList.toggle('hidden', v !== id));
+	const AV = window.SSBAvatars;
+	const UI = window.SSBQuizUI;
 	const body = document.body;
 	const signedIn = body.dataset.signedIn === '1';
-	let me = null; // {session, player, token, nickname}
-	let state = null;
-	let timerEnd = 0;
-	let lastKey = '';
-	let sending = false;
-
-	const call = async (method, args, post) => {
-		const url = '/api/method/lms_feature.live_quiz.' + method;
-		const opts = { headers: { Accept: 'application/json' }, credentials: 'same-origin' };
-		let target = url;
-		if (post) {
-			opts.method = 'POST';
-			opts.headers['Content-Type'] = 'application/json';
-			if (window.frappe && frappe.csrf_token) opts.headers['X-Frappe-CSRF-Token'] = frappe.csrf_token;
-			opts.body = JSON.stringify(args);
-		} else {
-			target += '?' + new URLSearchParams(args).toString();
-		}
-		const res = await fetch(target, opts);
-		const data = await res.json().catch(() => ({}));
-		if (!res.ok) {
-			let msg = 'Terjadi kesalahan, coba lagi.';
-			try {
-				const list = JSON.parse(data._server_messages || '[]');
-				if (list.length) msg = JSON.parse(list[0]).message || msg;
-			} catch (e) { /* keep default */ }
-			const err = new Error(msg.replace(/<[^>]*>/g, ''));
-			err.status = res.status;
-			throw err;
-		}
-		return data.message;
+	const views = ['vPin', 'vProfile', 'vLobby', 'vQuestion', 'vAnswered', 'vReview', 'vFinished'];
+	let current = '';
+	const show = (id) => {
+		if (current === id) return;
+		current = id;
+		views.forEach((v) => $(v).classList.toggle('on', v === id));
+		window.scrollTo(0, 0);
 	};
+	const mood = (cls) => { body.classList.remove('good', 'bad', 'idle'); if (cls) body.classList.add(cls); };
+	const avatar = (key) => AV.svg(key);
 
+	let me = null; // {session, player, token, nickname, avatar, pin}
+	let state = null;
+	let lastKey = '';
+	let timerEnd = 0;
+	let timerTotal = 20;
+	let sending = false;
+	let chosen = AV.keys[(Math.random() * AV.keys.length) | 0];
+	let celebrated = '';
 	const storeKey = (pin) => 'ssb-live-quiz:' + pin;
+	const save = () => me && localStorage.setItem(storeKey(me.pin), JSON.stringify(me));
 
-	// ---------- join ----------
+	// ---------- pin + profile ----------
+	$('floaters').innerHTML = ['soto', 'kopi', 'cabai'].map((k) => `<div class="av">${avatar(k)}</div>`).join('');
 	const pinInput = $('pin');
 	const nickInput = $('nick');
 	pinInput.value = body.dataset.pin || '';
 	if (signedIn) nickInput.value = body.dataset.name || '';
 
-	const tryResume = () => {
+	function drawGrid(el, onPick) {
+		el.innerHTML = '';
+		AV.list.forEach((a) => {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.title = a.name;
+			b.setAttribute('aria-label', a.name);
+			b.dataset.key = a.key;
+			b.innerHTML = avatar(a.key);
+			b.classList.toggle('sel', a.key === chosen);
+			b.addEventListener('click', () => {
+				chosen = a.key;
+				el.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x.dataset.key === chosen));
+				onPick && onPick();
+			});
+			el.append(b);
+		});
+	}
+	function drawPickHead() {
+		$('pickBig').innerHTML = avatar(chosen);
+		$('pickBig').style.animation = 'none';
+		void $('pickBig').offsetWidth;
+		$('pickBig').style.animation = '';
+		$('pickName').textContent = AV.name(chosen);
+	}
+	drawGrid($('pickGrid'), drawPickHead);
+	drawPickHead();
+
+	const goProfile = () => {
+		const pin = pinInput.value.replace(/\D/g, '');
+		$('pinErr').textContent = '';
+		if (pin.length !== 6) { $('pinErr').textContent = 'PIN terdiri dari 6 angka.'; return; }
+		pinInput.value = pin;
+		show('vProfile');
+		setTimeout(() => nickInput.focus(), 300);
+	};
+	$('pinBtn').addEventListener('click', goProfile);
+	pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') goProfile(); });
+	$('backPin').addEventListener('click', () => show('vPin'));
+
+	const join = async () => {
+		$('joinErr').textContent = '';
+		if (!nickInput.value.trim() && !signedIn) { $('joinErr').textContent = 'Isi nama panggilan dulu ya.'; return; }
+		$('joinBtn').disabled = true;
+		try {
+			me = await UI.api('join', { pin: pinInput.value, nickname: nickInput.value.trim(), avatar: chosen }, true);
+			me.pin = pinInput.value;
+			save();
+			poll();
+		} catch (e) {
+			$('joinErr').textContent = e.message;
+		} finally {
+			$('joinBtn').disabled = false;
+		}
+	};
+	$('joinBtn').addEventListener('click', join);
+	nickInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
+
+	// ---------- change character in lobby ----------
+	const sheet = (on) => { $('sheet').classList.toggle('on', on); $('sheetBg').classList.toggle('on', on); };
+	$('changeAv').addEventListener('click', () => { chosen = me.avatar; drawGrid($('sheetGrid')); sheet(true); });
+	$('sheetBg').addEventListener('click', () => sheet(false));
+	$('sheetDone').addEventListener('click', async () => {
+		try {
+			const r = await UI.api('set_avatar', { session: me.session, player: me.player, token: me.token, avatar: chosen }, true);
+			me.avatar = r.avatar;
+			save();
+			lastKey = '';
+			if (state) render(state);
+		} catch (e) { alert(e.message); }
+		sheet(false);
+	});
+
+	$('againBtn').addEventListener('click', () => {
+		if (me) localStorage.removeItem(storeKey(me.pin));
+		me = null; state = null; lastKey = ''; celebrated = '';
+		pinInput.value = '';
+		$('meChip').hidden = true;
+		mood('');
+		show('vPin');
+	});
+
+	// ---------- render ----------
+	function render(s) {
+		state = s;
+		me.avatar = s.avatar || me.avatar;
+		$('meChip').hidden = false;
+		$('meAv').innerHTML = avatar(me.avatar);
+		$('meName').textContent = s.nickname;
+		$('mePts').textContent = (s.score || 0).toLocaleString('id-ID');
+		const key = s.status + ':' + s.index + ':' + (s.answered ? 1 : 0) + ':' + me.avatar;
+
+		if (s.status === 'Lobby') {
+			mood('');
+			if (key !== lastKey) {
+				$('lobbyAv').innerHTML = avatar(me.avatar);
+				$('lobbyName').textContent = s.nickname;
+			}
+			$('lobbyInfo').textContent = (s.players || 1) + ' pemain di lobby';
+			show('vLobby');
+		} else if (s.status === 'Question') {
+			mood('');
+			if (s.answered) {
+				if (key !== lastKey) {
+					$('ansAv').innerHTML = avatar(me.avatar);
+					const o = (s.question.options || []).find((x) => x.key === s.choice);
+					$('ansPick').innerHTML = o ? `<span class="answer-card ${o.key}" style="display:inline-flex;width:auto"><span class="shape">${UI.SHAPES[o.key]}</span>${UI.esc(o.text)}</span>` : '';
+				}
+				show('vAnswered');
+			} else {
+				timerTotal = s.question.time_limit || 20;
+				timerEnd = Date.now() + (s.time_left || 0) * 1000;
+				if (key !== lastKey) drawQuestion(s);
+				show('vQuestion');
+			}
+		} else if (s.status === 'Review' || s.status === 'Leaderboard') {
+			if (key !== lastKey) drawReview(s);
+			show('vReview');
+		} else if (s.status === 'Finished') {
+			if (key !== lastKey) drawFinished(s);
+			show('vFinished');
+		}
+		lastKey = key;
+	}
+
+	function drawQuestion(s) {
+		$('qNum').textContent = 'Soal ' + (s.index + 1) + ' / ' + s.total;
+		const q = s.question;
+		$('qText').innerHTML = (q.image ? `<img src="${UI.esc(q.image)}" alt="">` : '') + UI.esc(q.text);
+		$('qTiles').innerHTML = '';
+		q.options.forEach((o, i) => {
+			const b = document.createElement('button');
+			b.type = 'button';
+			b.className = 'tile ' + o.key;
+			b.style.animation = `rise .4s ${i * 0.06}s both cubic-bezier(.2,.9,.3,1.3)`;
+			b.innerHTML = `<span class="shape">${UI.SHAPES[o.key]}</span><span class="txt">${UI.esc(o.text)}</span>`;
+			b.addEventListener('click', () => pick(o.key, b));
+			$('qTiles').append(b);
+		});
+	}
+
+	async function pick(choice, btn) {
+		if (sending || !state) return;
+		sending = true;
+		document.querySelectorAll('.tile').forEach((t) => t.classList.add('dim'));
+		btn.classList.remove('dim');
+		btn.classList.add('picked');
+		if (navigator.vibrate) navigator.vibrate(30);
+		try {
+			await UI.api('answer', { session: me.session, player: me.player, token: me.token, index: state.index, choice }, true);
+			state.answered = true;
+			state.choice = choice;
+			lastKey = '';
+			render(state);
+		} catch (e) {
+			document.querySelectorAll('.tile').forEach((t) => t.classList.remove('dim', 'picked'));
+			alert(e.message);
+		} finally {
+			sending = false;
+		}
+	}
+
+	function drawReview(s) {
+		const ok = !!s.is_correct;
+		const none = !s.answered;
+		mood(none ? 'idle' : ok ? 'good' : 'bad');
+		$('rIco').innerHTML = none
+			? '<svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="#57534e" stroke-width="2" stroke-linecap="round"/></svg>'
+			: ok
+				? '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#16a36a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+				: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="#d42a4a" stroke-width="3.2" stroke-linecap="round"/></svg>';
+		$('rAv').innerHTML = avatar(me.avatar);
+		$('rText').textContent = none ? 'Waktu habis' : ok ? 'Benar!' : 'Belum tepat';
+		if (ok) UI.countUp($('rGain'), s.points || 0, 900, '+');
+		else $('rGain').textContent = '+0';
+		let chips = '';
+		if (ok && s.streak >= 2) chips += `<span class="chip flame">${UI.icon('flame')}${s.streak}x beruntun</span>`;
+		const mv = UI.movement(s.prev_rank, s.rank);
+		if (mv) chips += `<span class="chip">${s.rank < s.prev_rank ? 'Naik' : 'Turun'} ${mv}</span>`;
+		$('rChips').innerHTML = chips;
+		$('rRank').textContent = '#' + s.rank;
+		$('rRankT').innerHTML = `<b>${(s.score || 0).toLocaleString('id-ID')} poin</b>Peringkat ${s.rank} dari ${s.players} pemain`;
+		const right = (s.question.options || []).find((o) => o.key === s.correct);
+		$('rAnswer').className = 'answer-card ' + (right ? right.key : '');
+		$('rAnswer').innerHTML = right ? `<span class="shape">${UI.SHAPES[right.key]}</span><span>Jawaban benar: ${UI.esc(right.text)}</span>` : '';
+		if (ok && celebrated !== 'q' + s.index) { celebrated = 'q' + s.index; UI.confetti(1600, 70); }
+	}
+
+	function drawFinished(s) {
+		mood('');
+		const pod = s.podium || [];
+		const crown = '<svg class="crown" viewBox="0 0 40 26"><path d="M3 22 1 6l10 8 9-12 9 12 10-8-2 16Z" fill="#f5c518" stroke="#c99a00" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="15" r="3" fill="#d42a4a"/></svg>';
+		$('podium').innerHTML = [1, 0, 2]
+			.map((i) => {
+				const p = pod[i];
+				if (!p) return '<div class="pod"></div>';
+				const mine = p.name === me.player;
+				return `<div class="pod p${i + 1}">${i === 0 ? crown : ''}<div class="av" style="animation-delay:${0.5 + (2 - i) * 0.15}s">${avatar(p.avatar)}</div>
+					<div class="nm">${UI.esc(p.nickname)}</div>${mine ? '<div class="me-tag">Kamu</div>' : ''}<div class="sc">${p.score.toLocaleString('id-ID')}</div>
+					<div class="block">${i + 1}</div></div>`;
+			})
+			.join('');
+		$('fAv').innerHTML = avatar(me.avatar);
+		$('fRank').textContent = s.rank <= 3 ? 'Hebat, kamu juara ' + s.rank + '!' : 'Peringkat ' + s.rank + ' dari ' + s.players;
+		$('fSub').textContent = s.nickname + ' · ' + AV.name(me.avatar);
+		UI.countUp($('fScore'), s.score || 0, 1200);
+		$('fCorrect').textContent = (s.correct_count || 0) + '/' + s.total;
+		$('fPos').textContent = '#' + s.rank;
+		const badges = s.badges || [];
+		$('fBadges').innerHTML = badges.length ? badges.map(UI.badge).join('') : '<div class="nobadge" style="grid-column:1/-1">Belum ada lencana. Coba lagi di kuis berikutnya!</div>';
+		$('fBadges').querySelectorAll('.badge').forEach((b, i) => (b.style.animationDelay = 0.8 + i * 0.12 + 's'));
+		$('fList').innerHTML = (s.leaderboard || [])
+			.map((r, i) => `<div class="lrow ${r.name === me.player ? 'mine' : ''}"><span class="pos">${i + 1}</span><span class="av">${avatar(r.avatar)}</span><span class="nm">${UI.esc(r.nickname)}</span><span>${r.score.toLocaleString('id-ID')}</span></div>`)
+			.join('');
+		if (celebrated !== 'end') { celebrated = 'end'; UI.confetti(s.rank <= 3 ? 6000 : 3500, s.rank <= 3 ? 220 : 120); }
+	}
+
+	// ---------- timer ----------
+	setInterval(() => {
+		if (!state || state.status !== 'Question' || state.answered) return;
+		const leftMs = Math.max(0, timerEnd - Date.now());
+		const left = Math.ceil(leftMs / 1000);
+		$('timerNum').textContent = left;
+		$('timerArc').style.strokeDashoffset = (163.4 * (1 - leftMs / (timerTotal * 1000))).toFixed(1);
+		$('timer').classList.toggle('low', left <= 5);
+	}, 100);
+
+	// ---------- polling ----------
+	let polling = false;
+	async function poll() {
+		if (!me || polling) return;
+		polling = true;
+		try {
+			render(await UI.api('player_state', { session: me.session, player: me.player, token: me.token }));
+		} catch (e) {
+			if (e.status === 403 || e.status === 404) {
+				if (me) localStorage.removeItem(storeKey(me.pin));
+				me = null; state = null;
+				$('meChip').hidden = true;
+				mood('');
+				show('vPin');
+				$('pinErr').textContent = 'Sesi berakhir atau kamu dikeluarkan. Masuk lagi dengan PIN.';
+			}
+		} finally {
+			polling = false;
+		}
+	}
+	setInterval(poll, 1200);
+
+	// ---------- start ----------
+	const resume = () => {
 		const pin = pinInput.value;
 		if (pin.length !== 6) return false;
 		try {
@@ -197,151 +606,9 @@ button.primary:disabled { opacity: .5; }
 		} catch (e) { /* ignore */ }
 		return false;
 	};
-
-	const join = async () => {
-		const pin = pinInput.value.replace(/\D/g, '');
-		$('joinErr').textContent = '';
-		if (pin.length !== 6) { $('joinErr').textContent = 'PIN terdiri dari 6 angka.'; return; }
-		if (!nickInput.value.trim() && !signedIn) { $('joinErr').textContent = 'Isi nama panggilan.'; return; }
-		$('joinBtn').disabled = true;
-		try {
-			me = await call('join', { pin, nickname: nickInput.value.trim() }, true);
-			me.pin = pin;
-			localStorage.setItem(storeKey(pin), JSON.stringify(me));
-			start();
-		} catch (e) {
-			$('joinErr').textContent = e.message;
-		} finally {
-			$('joinBtn').disabled = false;
-		}
-	};
-	$('joinBtn').addEventListener('click', join);
-	[pinInput, nickInput].forEach((el) => el.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); }));
-	$('againBtn').addEventListener('click', () => {
-		if (me && me.pin) localStorage.removeItem(storeKey(me.pin));
-		me = null; state = null; lastKey = '';
-		pinInput.value = '';
-		$('meChip').classList.add('hidden');
-		show('vJoin');
-	});
-
-	// ---------- render ----------
-	const render = (s) => {
-		state = s;
-		$('meChip').textContent = s.nickname + ' · ' + s.score + ' poin';
-		$('meChip').classList.remove('hidden');
-		const key = s.status + ':' + s.index + ':' + (s.answered ? 1 : 0);
-		if (s.status === 'Lobby') { show('vLobby'); lastKey = key; return; }
-		if (s.status === 'Question') {
-			if (s.answered) { show('vAnswered'); lastKey = key; return; }
-			timerEnd = Date.now() + (s.time_left || 0) * 1000;
-			if (key !== lastKey) drawQuestion(s);
-			show('vQuestion');
-			lastKey = key;
-			return;
-		}
-		if (s.status === 'Review' || s.status === 'Leaderboard') {
-			const ok = s.is_correct;
-			$('rIcon').textContent = s.answered ? (ok ? '✅' : '❌') : '⌛';
-			$('rText').textContent = s.answered ? (ok ? 'Benar!' : 'Belum tepat') : 'Waktu habis';
-			$('rText').className = 'result ' + (ok ? 'good' : 'bad');
-			$('rPoints').textContent = ok ? '+' + s.points + ' poin' : '+0 poin';
-			const right = (s.question.options || []).find((o) => o.key === s.correct);
-			$('rCorrect').textContent = right ? 'Jawaban benar: ' + right.key + '. ' + right.text : '';
-			$('rRank').textContent = 'Peringkat ' + s.rank + ' dari ' + s.players + ' · total ' + s.score + ' poin';
-			show('vReview');
-			lastKey = key;
-			return;
-		}
-		if (s.status === 'Finished') {
-			$('fRank').textContent = 'Peringkat ' + s.rank + ' dari ' + s.players;
-			$('fScore').textContent = s.score + ' poin · ' + (s.correct_count || 0) + ' jawaban benar';
-			$('fBoard').innerHTML = '';
-			(s.leaderboard || []).forEach((row, i) => {
-				const div = document.createElement('div');
-				if (row.name === me.player) div.className = 'me';
-				const left = document.createElement('span');
-				left.textContent = (i + 1) + '. ' + row.nickname;
-				const right = document.createElement('span');
-				right.textContent = row.score;
-				div.append(left, right);
-				$('fBoard').append(div);
-			});
-			show('vFinished');
-			lastKey = key;
-		}
-	};
-
-	const drawQuestion = (s) => {
-		$('qNum').textContent = 'Soal ' + (s.index + 1) + ' / ' + s.total;
-		const q = s.question;
-		$('qText').innerHTML = '';
-		if (q.image) {
-			const img = document.createElement('img');
-			img.src = q.image; img.alt = '';
-			$('qText').append(img);
-		}
-		$('qText').append(document.createTextNode(q.text));
-		$('qTiles').innerHTML = '';
-		q.options.forEach((o) => {
-			const b = document.createElement('button');
-			b.type = 'button';
-			b.className = 'tile ' + o.key;
-			const k = document.createElement('span');
-			k.className = 'key'; k.textContent = o.key;
-			const t = document.createElement('span');
-			t.textContent = o.text;
-			b.append(k, t);
-			b.addEventListener('click', () => pick(o.key, b));
-			$('qTiles').append(b);
-		});
-	};
-
-	const pick = async (choice, btn) => {
-		if (sending || !state) return;
-		sending = true;
-		document.querySelectorAll('.tile').forEach((t) => t.classList.add('dim'));
-		btn.classList.remove('dim'); btn.classList.add('picked');
-		try {
-			await call('answer', { session: me.session, player: me.player, token: me.token, index: state.index, choice }, true);
-			show('vAnswered');
-		} catch (e) {
-			document.querySelectorAll('.tile').forEach((t) => t.classList.remove('dim', 'picked'));
-			alert(e.message);
-		} finally {
-			sending = false;
-		}
-	};
-
-	setInterval(() => {
-		if (!state || state.status !== 'Question') return;
-		const left = Math.max(0, Math.round((timerEnd - Date.now()) / 1000));
-		$('qTimer').textContent = left;
-	}, 250);
-
-	// ---------- polling ----------
-	let polling = false;
-	const poll = async () => {
-		if (!me || polling) return;
-		polling = true;
-		try {
-			render(await call('player_state', { session: me.session, player: me.player, token: me.token }));
-		} catch (e) {
-			if (e.status === 403 || e.status === 404) {
-				if (me && me.pin) localStorage.removeItem(storeKey(me.pin));
-				me = null; state = null;
-				$('meChip').classList.add('hidden');
-				show('vJoin');
-				$('joinErr').textContent = 'Sesi berakhir atau kamu dikeluarkan. Masuk lagi dengan PIN.';
-			}
-		} finally {
-			polling = false;
-		}
-	};
-	const start = () => { poll(); };
-	setInterval(poll, 1200);
-
-	if (tryResume()) start(); else show('vJoin');
+	if (resume()) poll();
+	else if (pinInput.value.length === 6) show('vProfile');
+	else show('vPin');
 })();
 </script>
 {% endraw %}
