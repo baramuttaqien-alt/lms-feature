@@ -3,6 +3,7 @@
  * "game" (faster), plus a short fanfare for the champions.
  *
  *   SSBMusic.play('lobby' | 'game')   SSBMusic.stop()   SSBMusic.fanfare()
+ *   SSBMusic.drumroll(sec)   SSBMusic.hit(place)   SSBMusic.blip(up)   short effects
  *   SSBMusic.button(el, storeKey, defaultOn)   binds a mute toggle
  *
  * Browsers only allow sound after the person taps the page, so the music
@@ -166,6 +167,46 @@
 		[48, 55, 60].forEach((n) => note(midi(n), t + 0.78, 1.0, 'triangle', 0.2));
 	}
 
+	// a snare roll that grows louder, for "and the champion is…"
+	function drumroll(sec) {
+		if (muted || !ensure() || ctx.state !== 'running') return;
+		hat(ctx.currentTime, 0); // makes the noise buffer
+		const t0 = ctx.currentTime + 0.05;
+		for (let t = 0; t < sec; t += 0.045) {
+			const s = ctx.createBufferSource();
+			s.buffer = noise;
+			const f = ctx.createBiquadFilter();
+			f.type = 'bandpass';
+			f.frequency.value = 1900;
+			f.Q.value = 0.8;
+			const g = ctx.createGain();
+			const level = 0.12 + 0.5 * (t / sec);
+			g.gain.setValueAtTime(level, t0 + t);
+			g.gain.exponentialRampToValueAtTime(0.0001, t0 + t + 0.04);
+			s.connect(f).connect(g).connect(master);
+			s.start(t0 + t);
+			s.stop(t0 + t + 0.05);
+		}
+	}
+
+	// a short bright chord when a place on the podium is revealed (3, 2, 1)
+	function hit(place) {
+		if (muted || !ensure() || ctx.state !== 'running') return;
+		const t = ctx.currentTime + 0.02;
+		const root = place === 1 ? 60 : place === 2 ? 57 : 55;
+		kick(t);
+		[0, 4, 7, 12].forEach((n) => note(midi(root + n), t, 0.45, 'square', 0.06, 3000));
+		note(midi(root - 12), t, 0.5, 'triangle', 0.25);
+	}
+
+	// a tiny rising blip, for a player arriving or finishing
+	function blip(up) {
+		if (muted || !ensure() || ctx.state !== 'running') return;
+		const t = ctx.currentTime + 0.01;
+		note(midi(up ? 76 : 72), t, 0.09, 'triangle', 0.12);
+		note(midi(up ? 83 : 79), t + 0.07, 0.14, 'triangle', 0.12);
+	}
+
 	function setMuted(on) {
 		muted = on;
 		if (ctx) master.gain.setTargetAtTime(on ? 0 : volume, ctx.currentTime, 0.05);
@@ -222,6 +263,9 @@
 		play,
 		stop,
 		fanfare,
+		drumroll,
+		hit,
+		blip,
 		button,
 		/** A default that follows the game (e.g. on for self-paced play) unless the person chose. */
 		prefer(on) {

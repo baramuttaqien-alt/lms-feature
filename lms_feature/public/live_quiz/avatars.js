@@ -170,6 +170,8 @@
 	};
 
 	function svg(key, size) {
+		// dress-up characters ("q:....", characters.js) show head and shoulders
+		if (window.SSBChar && window.SSBChar.is(key)) return window.SSBChar.badge(key, size);
 		const item = LIST.find((a) => a.key === key) || LIST[0];
 		const g = 'ssbav' + ++uid;
 		const px = size ? ` width="${size}" height="${size}"` : '';
@@ -186,7 +188,7 @@
 	window.SSBAvatars = {
 		list: LIST,
 		keys: LIST.map((a) => a.key),
-		name: (key) => (LIST.find((a) => a.key === key) || LIST[0]).name,
+		name: (key) => (String(key || '').startsWith('q:') ? 'Karakter' : (LIST.find((a) => a.key === key) || LIST[0]).name),
 		svg,
 	};
 })();

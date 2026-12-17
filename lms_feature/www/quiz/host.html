@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&display=swap">
 <script>window.frappe = window.frappe || {};</script>
 <!-- csrf_token -->
+<script src="/assets/lms_feature/live_quiz/characters.js?v={{ v }}"></script>
 <script src="/assets/lms_feature/live_quiz/avatars.js?v={{ v }}"></script>
 <script src="/assets/lms_feature/live_quiz/ui.js?v={{ v }}"></script>
 <script src="/assets/lms_feature/live_quiz/music.js?v={{ v }}"></script>
@@ -260,11 +261,288 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 .summary .sbox.big { flex: 2; }
 .legend { display: flex; gap: 14px; font-size: 13px; font-weight: 800; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* ======================================================= Quizizz mode (SSB stage) */
+#qzBg, #qzBar { display: none; }
+body.qz { background: radial-gradient(120% 90% at 50% -10%, var(--maroon-l) 0%, var(--maroon) 42%, var(--maroon-d) 100%) fixed; color: var(--ink); }
+body.qz .band, body.qz > header, body.qz > footer { display: none; }
+body.qz #qzBg { display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+/* batik kawung, very faint, and gold sparkles drifting up */
+#qzBg::before { content: ''; position: absolute; inset: 0; opacity: .09; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23f5c518' stroke-width='1.6'%3E%3Cellipse cx='32' cy='16' rx='8' ry='13'/%3E%3Cellipse cx='32' cy='48' rx='8' ry='13'/%3E%3Cellipse cx='16' cy='32' rx='13' ry='8'/%3E%3Cellipse cx='48' cy='32' rx='13' ry='8'/%3E%3Ccircle cx='0' cy='0' r='4'/%3E%3Ccircle cx='64' cy='0' r='4'/%3E%3Ccircle cx='0' cy='64' r='4'/%3E%3Ccircle cx='64' cy='64' r='4'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='2.6' fill='%23f5c518'/%3E%3C/svg%3E"); }
+#qzBg::after { content: ''; position: absolute; left: -10%; right: -10%; bottom: -30vh; height: 70vh; background: radial-gradient(50% 50% at 50% 50%, rgba(245,197,24,.18), transparent 70%); }
+#qzBg .spk { position: absolute; bottom: -20px; width: 10px; height: 10px; opacity: 0; animation: spk linear infinite; }
+#qzBg .spk::before { content: ''; position: absolute; inset: 0; background: #ffe27a; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); filter: drop-shadow(0 0 4px #ffd23f); }
+@keyframes spk { 0% { transform: translateY(0) rotate(0) scale(.6); opacity: 0; } 12% { opacity: .9; } 80% { opacity: .7; } 100% { transform: translateY(-105vh) rotate(260deg) scale(1.1); opacity: 0; } }
+/* the lobby frame: curtains at the sides and a valance with lights on top */
+#qzBg .curtain, #qzBg .valance, #qzBg .lights { display: none; }
+body.qz[data-qz='lobby'] #qzBg .curtain, body.qz[data-qz='lobby'] #qzBg .valance, body.qz[data-qz='lobby'] #qzBg .lights { display: block; }
+#qzBg .curtain { position: absolute; top: 64px; bottom: 0; width: clamp(46px, 6vw, 112px); z-index: 2; background: repeating-linear-gradient(90deg, #4f0814 0 6px, #8e1428 16px, #b12c45 22px, #7c0d20 32px, #4f0814 40px); box-shadow: 0 0 40px rgba(0,0,0,.45); }
+#qzBg .curtain.l { left: 0; border-radius: 0 0 60% 0 / 0 0 10% 0; }
+#qzBg .curtain.r { right: 0; border-radius: 0 0 0 60% / 0 0 0 10%; }
+#qzBg .curtain::after { content: ''; position: absolute; top: 56%; left: 0; right: 0; height: 14px; background: linear-gradient(180deg, #ffe27a, #c99a00); box-shadow: 0 3px 6px rgba(0,0,0,.35); }
+#qzBg .valance { position: absolute; top: 64px; left: 0; right: 0; height: 64px; z-index: 3; }
+#qzBg .valance svg { width: 100%; height: 100%; display: block; }
+#qzBg .lights { position: absolute; top: 96px; left: 0; right: 0; height: 70px; z-index: 3; }
+#qzBg .lights svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#qzBg .bulb { position: absolute; width: 14px; height: 18px; margin-left: -7px; border-radius: 50% 50% 45% 45%; background: var(--c); box-shadow: 0 0 10px 3px var(--c), 0 0 26px 6px color-mix(in srgb, var(--c) 45%, transparent); animation: twinkle 2.4s ease-in-out infinite; }
+#qzBg .bulb::before { content: ''; position: absolute; top: -5px; left: 4px; width: 6px; height: 6px; border-radius: 2px; background: #3a2a1a; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+body.qz main { position: relative; z-index: 1; padding: 84px 28px 24px; }
+
+#qzBar { position: fixed; inset: 0 0 auto 0; z-index: 30; height: 64px; align-items: center; gap: 12px; padding: 0 16px; background: linear-gradient(180deg, #3d0710, #2c050c); box-shadow: 0 2px 0 rgba(245,197,24,.55), 0 8px 24px rgba(0,0,0,.25); color: #fff; }
+body.qz #qzBar { display: flex; }
+#qzBar .brand { font-size: 19px; }
+#qzBar .brand .spark { width: 34px; height: 34px; border-radius: 11px; font-size: 17px; }
+#qzBar .brand small { font-size: 12px; }
+#qzBar .mid { flex: 1; display: flex; justify-content: center; }
+#qzBar .right { display: flex; align-items: center; gap: 8px; }
+.qbtn { height: 42px; min-width: 42px; padding: 0 12px; border-radius: 12px; background: rgba(255,255,255,.12); color: #fff; font-size: 16px; box-shadow: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.qbtn:hover { background: rgba(255,255,255,.2); }
+.qbtn.end { background: #fff7e6; color: var(--maroon); padding: 0 20px; font-size: 17px; box-shadow: 0 3px 0 #d8c7a8; }
+.qbtn.end:hover { background: #fff; }
+.qbtn svg { width: 18px; height: 18px; }
+.qpin { display: inline-flex; align-items: center; gap: 8px; background: var(--gold); color: var(--maroon-d); border-radius: 12px; padding: 3px 5px 3px 14px; font-size: 28px; font-weight: 900; letter-spacing: 6px; box-shadow: 0 3px 0 var(--gold-d); }
+.qpin small { font-size: 12px; letter-spacing: 1px; font-weight: 800; opacity: .7; margin-right: -2px; }
+.qpin button { padding: 0; width: 34px; height: 34px; border-radius: 9px; background: rgba(74,10,19,.14); color: var(--maroon-d); box-shadow: none; display: grid; place-items: center; }
+.qpin button svg { width: 16px; height: 16px; }
+.qmode { display: inline-flex; background: rgba(0,0,0,.25); border-radius: 12px; padding: 3px; gap: 2px; }
+.qmode button { padding: 7px 12px; font-size: 14px; border-radius: 9px; background: transparent; color: #f2d7dc; box-shadow: none; }
+.qmode button.on { background: var(--gold); color: var(--maroon-d); }
+.view.qzv { gap: 18px; }
+
+/* ---------- lobby: the stage ---------- */
+#vQzLobby { padding-top: 64px; gap: 0; }
+#vQzPodium.on { animation: none; } /* a moving parent would carry the fixed stage with it */
+.qz-hero { position: relative; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.qz-ticket { display: flex; background: #fffaf0; color: var(--ink); border-radius: 22px; box-shadow: 0 10px 0 #e3cfa8, 0 24px 50px rgba(30,0,6,.45); animation: ticket .9s cubic-bezier(.2,.9,.3,1.25) both, sway 6s ease-in-out 1s infinite; transform-origin: 50% -40px; }
+@keyframes ticket { from { transform: translateY(-60px) rotate(-6deg); opacity: 0; } }
+@keyframes sway { 0%, 100% { transform: rotate(-.6deg); } 50% { transform: rotate(.6deg); } }
+.tk-main { padding: 0 0 16px; min-width: 560px; }
+.tk-kick { display: flex; align-items: center; gap: 10px; padding: 10px 22px; border-radius: 22px 0 0 0; background: var(--maroon); color: var(--gold); font-size: 13px; font-weight: 900; letter-spacing: .18em; }
+.tk-kick i { flex: 1; height: 2px; background: repeating-linear-gradient(90deg, rgba(245,197,24,.6) 0 6px, transparent 6px 11px); }
+.tk-title { padding: 12px 22px 4px; font-size: 26px; font-weight: 900; color: var(--maroon); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 640px; }
+.tk-row { display: grid; grid-template-columns: 38px 1fr 46px; align-items: center; gap: 14px; padding: 8px 22px; }
+.tk-row .n { width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: var(--maroon-d); display: grid; place-items: center; font-weight: 900; box-shadow: 0 3px 0 var(--gold-d); }
+.tk-row small { display: block; font-size: 13px; font-weight: 800; color: var(--muted); }
+.tk-row .url { font-size: 24px; font-weight: 900; }
+.tk-row .code { display: inline-block; margin-top: 2px; font-size: 58px; line-height: 1; font-weight: 900; letter-spacing: 12px; color: var(--maroon); padding: 4px 6px 6px 16px; border: 3px dashed #e8cf86; border-radius: 14px; background: #fff6d6; }
+.tk-row .cp { width: 44px; height: 44px; padding: 0; border-radius: 12px; background: #f3e7d1; color: var(--maroon); box-shadow: 0 3px 0 #dcc9a6; display: grid; place-items: center; }
+.tk-row .cp svg { width: 20px; height: 20px; }
+.tk-stub { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px 22px; border-left: 3px dashed #e3cfa8; font-weight: 800; color: var(--muted); font-size: 14px; }
+.tk-stub::before, .tk-stub::after { content: ''; position: absolute; left: -15px; width: 28px; height: 28px; border-radius: 50%; background: #5e0a18; }
+.tk-stub::before { top: -14px; } .tk-stub::after { bottom: -14px; }
+.tk-stub .qrimg { width: 150px; height: 150px; background: #fff; border-radius: 14px; padding: 8px; box-shadow: 0 0 0 3px #f3e7d1; }
+.tk-stub .qrimg img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.qz-start { display: flex; align-items: center; gap: 16px; }
+.qz-start .go { position: relative; overflow: hidden; width: 380px; padding: 18px; border-radius: 999px; font-size: 26px; letter-spacing: .12em; color: var(--maroon-d); background: linear-gradient(180deg, #ffe066, var(--gold)); box-shadow: 0 7px 0 var(--gold-d), 0 16px 30px rgba(0,0,0,.3); display: inline-flex; align-items: center; justify-content: center; gap: 12px; }
+.qz-start .go svg { width: 24px; height: 24px; }
+.qz-start .go:not(:disabled) { animation: breathe 1.8s ease-in-out infinite; }
+.qz-start .go::after { content: ''; position: absolute; top: 0; bottom: 0; width: 60px; left: -80px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); transform: skewX(-20deg); animation: shine 2.6s ease-in-out infinite; }
+.qz-start .go:disabled { background: #d9c9b0; color: #8a7a66; box-shadow: 0 7px 0 #b7a58a; animation: none; }
+.qz-start .go:disabled::after { display: none; }
+@keyframes breathe { 50% { transform: scale(1.04); } }
+@keyframes shine { 0%, 55% { left: -80px; } 100% { left: 110%; } }
+.qz-start .cnt { display: inline-flex; align-items: center; gap: 10px; background: rgba(0,0,0,.3); color: #fff; border-radius: 999px; padding: 12px 20px; font-size: 20px; font-weight: 800; }
+.qz-start .cnt b { font-size: 28px; color: var(--gold); }
+.qz-start .cnt svg { width: 28px; height: 28px; color: var(--gold); }
+.qz-start .cnt.bump { animation: bump .5s cubic-bezier(.2,.9,.3,1.6); }
+@keyframes bump { 40% { transform: scale(1.18); } }
+/* wooden stage the characters stand on */
+.qz-stage { position: relative; flex: 1; min-height: 230px; margin: 22px clamp(30px, 5vw, 96px) 0; display: flex; }
+.qz-stage::before { content: ''; position: absolute; inset: 40px 0 0 0; border-radius: 26px 26px 0 0; background: repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 2px, transparent 2px 110px), linear-gradient(180deg, #a15d2c, #7a3f17 60%, #5e2e0f); transform: perspective(700px) rotateX(24deg); transform-origin: bottom; box-shadow: inset 0 8px 0 #f5c518, inset 0 14px 0 #c99a00, 0 -10px 40px rgba(0,0,0,.25); }
+.qz-floor { position: relative; flex: 1; display: flex; flex-wrap: wrap; align-content: flex-end; justify-content: center; gap: 4px 22px; padding: 0 40px 24px; }
+.qz-floor .wait { align-self: center; margin-bottom: 40px; display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; color: #fff3d6; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+.qz-floor .wait span:first-child { font-size: 34px; animation: hopy 1.2s ease-in-out infinite; }
+@keyframes hopy { 50% { transform: translateY(-8px) rotate(-8deg); } }
+.qz-guy { position: relative; display: flex; flex-direction: column; align-items: center; width: 96px; }
+.qz-guy .tag { max-width: 120px; padding: 4px 10px; border-radius: 999px; background: #fffaf0; color: var(--maroon); font-size: 13px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 3px 0 #e3cfa8; }
+.qz-guy .fig { height: 120px; margin-top: 4px; animation: idle 2.4s ease-in-out infinite; transform-origin: bottom; }
+.qz-guy .fig svg { height: 100%; width: auto; display: block; }
+.qz-guy .fig .av { width: 78px; height: 78px; margin-top: 20px; }
+.qz-guy .say { position: absolute; top: -34px; left: 50%; z-index: 3; transform: translateX(-50%); background: #fff; color: var(--maroon); font-weight: 900; font-size: 14px; padding: 5px 11px; border-radius: 12px; white-space: nowrap; box-shadow: 0 4px 10px rgba(0,0,0,.25); animation: say 2.6s ease both; pointer-events: none; }
+.qz-guy .say::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-top-color: #fff; border-bottom: 0; }
+@keyframes say { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.6); } 12%, 80% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+.qz-guy.walk { animation: walkin 1.3s cubic-bezier(.3,.7,.4,1) both; }
+.qz-guy.walk .fig { animation: step .26s ease-in-out 5, idle 2.4s ease-in-out 1.3s infinite; }
+@keyframes walkin { from { transform: translateX(var(--from, -50vw)); } }
+@keyframes step { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-7px) rotate(4deg); } }
+@keyframes idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.qz-guy .kick { position: absolute; top: -8px; right: 4px; width: 24px; height: 24px; padding: 0; border-radius: 50%; font-size: 14px; background: #fff; color: var(--maroon); box-shadow: 0 2px 6px rgba(0,0,0,.3); opacity: 0; }
+.qz-guy:hover .kick { opacity: 1; }
+.qz-floor.many .qz-guy { width: 72px; } .qz-floor.many .qz-guy .fig { height: 88px; } .qz-floor.many .qz-guy .fig .av { width: 58px; height: 58px; margin-top: 14px; } .qz-floor.many .qz-guy .tag { font-size: 11px; max-width: 86px; }
+
+/* ---------- live: leaderboard on the left, class pulse on the right ---------- */
+.qz-alldone { align-self: center; display: flex; align-items: center; gap: 18px; width: min(1400px, 100%); justify-content: center; background: linear-gradient(90deg, #ffe066, var(--gold) 50%, #ffe066); color: var(--maroon-d); border-radius: 20px; padding: 10px 14px 10px 24px; font-weight: 900; font-size: 20px; box-shadow: 0 6px 0 var(--gold-d); animation: rise .5s both; }
+.qz-alldone button { background: var(--maroon); color: #fff; box-shadow: 0 5px 0 var(--maroon-d); padding: 12px 22px; font-size: 18px; animation: breathe 1.4s ease-in-out infinite; }
+.qz-live { align-self: center; width: min(1400px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.qz-main { background: #fff; border-radius: 26px; overflow: hidden; box-shadow: 0 18px 40px rgba(30,0,6,.35); }
+.qz-mh { display: flex; align-items: center; gap: 12px; padding: 12px 18px; background: linear-gradient(180deg, #fffaf0, #fbf3e4); border-bottom: 2px solid #f1e5d1; }
+.qz-mh .sp { flex: 1; }
+.qz-mh .people { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: #7a5b4c; }
+.qz-mh .people svg { width: 22px; height: 22px; color: var(--maroon); }
+.qz-tabs { display: inline-flex; gap: 4px; background: #f1e7d6; border-radius: 999px; padding: 4px; }
+.qz-tabs button { padding: 9px 18px; font-size: 16px; border-radius: 999px; background: transparent; color: #8a6f62; box-shadow: none; }
+.qz-tabs button.on { background: var(--maroon); color: #fff; box-shadow: 0 3px 0 var(--maroon-d); }
+.qz-main .body { padding: 12px 16px 16px; max-height: calc(100vh - 200px); min-height: 200px; overflow: auto; }
+body.qz .alldone-on .qz-main .body { max-height: calc(100vh - 270px); }
+.qz-lb { display: flex; flex-direction: column; gap: 8px; position: relative; }
+.qz-lb .hd, .qz-row { display: grid; grid-template-columns: 46px minmax(150px, 1.1fr) minmax(220px, 2fr) 120px 34px; align-items: center; gap: 14px; }
+.qz-lb .hd { padding: 0 16px; color: #a08a7d; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; }
+.qz-lb .hd .r { text-align: right; }
+.qz-row { position: relative; background: #fff; border: 2px solid #f1e5d1; border-radius: 18px; padding: 8px 14px; font-weight: 800; font-size: 18px; box-shadow: 0 3px 0 #efe2cc; animation: rise .45s cubic-bezier(.2,.9,.3,1.2) both; }
+.qz-row.quiet { animation: none; }
+.qz-row.climb { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(245,197,24,.45), 0 3px 0 #efe2cc; z-index: 2; }
+.qz-row.fin { background: linear-gradient(90deg, #fffaf0, #fff); }
+.qz-row.justfin { animation: finflash 1.4s ease; }
+@keyframes finflash { 0%, 60% { background: #fff1b8; } }
+.qz-row .rk { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #f3ebde; color: #7a5b4c; font-weight: 900; font-size: 17px; }
+.qz-row .rk.r1 { background: linear-gradient(160deg, #ffe066, #f5b700); color: #5a3d00; box-shadow: 0 3px 0 #c99a00; }
+.qz-row .rk.r2 { background: linear-gradient(160deg, #f4f4f6, #c4c7d0); color: #3d4250; box-shadow: 0 3px 0 #9da1ab; }
+.qz-row .rk.r3 { background: linear-gradient(160deg, #f6caa2, #d08a52); color: #5b2e0c; box-shadow: 0 3px 0 #a5642f; }
+.qz-row .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.qz-row .who .av { width: 44px; height: 44px; flex: none; }
+.qz-row .who span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-row .sc { position: relative; text-align: right; font-size: 22px; font-weight: 900; color: var(--maroon); font-variant-numeric: tabular-nums; }
+.qz-row .gain { position: absolute; right: 0; top: -22px; padding: 2px 9px; border-radius: 999px; background: var(--gold); color: var(--maroon-d); font-size: 13px; font-weight: 900; box-shadow: 0 2px 0 var(--gold-d); animation: gain 1.8s ease both; pointer-events: none; }
+@keyframes gain { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12px); } }
+.qz-row .x { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: transparent; color: #b8a597; font-size: 20px; box-shadow: none; opacity: .5; }
+.qz-row .x:hover { opacity: 1; background: #f6eee2; color: var(--maroon); }
+/* progress: one continuous bar inside a frame, plus the streak */
+.prog { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pbar { position: relative; flex: 1; height: 26px; border-radius: 999px; background: #f7f0e5; border: 2px solid #e2cfb2; overflow: hidden; box-shadow: inset 0 2px 3px rgba(80,40,0,.08); }
+.pbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(180deg, #ffe066, #f5a800); box-shadow: inset 0 -3px 0 rgba(150,90,0,.18); transition: width .8s cubic-bezier(.3,.9,.3,1.1); overflow: hidden; }
+.pbar i::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(255,255,255,.38) 0 8px, transparent 8px 16px); background-size: 22.6px 22.6px; animation: barber .9s linear infinite; }
+.pbar.full i { background: linear-gradient(180deg, #ffd84d, #e89b00); }
+.pbar.full i::after { animation: none; opacity: .35; }
+.pbar b { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; font-weight: 900; color: #6b4b2a; }
+.pbar.full b { color: var(--maroon-d); }
+@keyframes barber { to { background-position: 22.6px 0; } }
+.streak { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 60px; height: 30px; padding: 0 10px; border-radius: 999px; font-size: 15px; font-weight: 900; background: #f3ebde; color: #b4a093; }
+.streak.on { background: linear-gradient(180deg, #ffbb3d, #ff8a1f); color: #fff; box-shadow: 0 3px 0 #c76200; }
+.streak.hot { background: linear-gradient(180deg, #ffa53a, #ff6a13); box-shadow: 0 3px 0 #b44800, 0 0 14px rgba(255,140,20,.55); }
+.streak .fl { display: inline-block; filter: grayscale(1); opacity: .6; }
+.streak.on .fl { filter: none; opacity: 1; }
+.streak.hot .fl { animation: flame .45s ease-in-out infinite alternate; }
+@keyframes flame { from { transform: scale(1) rotate(-6deg); } to { transform: scale(1.25) rotate(6deg); } }
+/* side cards */
+.qz-side { display: flex; flex-direction: column; gap: 16px; }
+.qz-card { background: #fff; border-radius: 24px; padding: 16px 18px; box-shadow: 0 18px 40px rgba(30,0,6,.35); }
+.qz-card h4 { margin: 0 0 10px; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: #a08a7d; display: flex; align-items: center; gap: 8px; }
+.qz-gauge { position: relative; width: 168px; height: 168px; margin: 0 auto; }
+.qz-gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.qz-gauge .arc { transition: stroke-dashoffset 1s cubic-bezier(.3,.9,.3,1); }
+.qz-gauge .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.qz-gauge .mid b { font-size: 44px; line-height: 1; font-weight: 900; color: var(--maroon); }
+.qz-gauge .mid small { font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 4px; }
+.qz-note { text-align: center; font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 6px; }
+.qz-donen { display: flex; align-items: baseline; gap: 6px; font-weight: 900; color: var(--maroon); margin-bottom: 8px; }
+.qz-donen b { font-size: 40px; line-height: 1; }
+.qz-donen span { font-size: 18px; color: #a08a7d; }
+.qz-faces { display: flex; margin-top: 10px; min-height: 34px; }
+.qz-faces .av { width: 34px; height: 34px; margin-right: -8px; border-radius: 50%; box-shadow: 0 0 0 3px #fff; animation: pop .45s cubic-bezier(.2,.9,.3,1.5) both; }
+.qz-faces .more { width: 34px; height: 34px; border-radius: 50%; background: #f3ebde; color: #7a5b4c; display: grid; place-items: center; font-size: 12px; font-weight: 900; box-shadow: 0 0 0 3px #fff; }
+.qz-hot { display: flex; flex-direction: column; gap: 8px; }
+.qz-hot .h { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+.qz-hot .h .av { width: 34px; height: 34px; flex: none; }
+.qz-hot .h .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-hot .none { color: var(--muted); font-weight: 700; font-size: 14px; }
+body.qz .qrow { background: #fbf6ee; }
+body.qz .bdwrap { max-height: none; }
+
+/* ---------- champions: curtains open, 3 - 2 - 1 ---------- */
+.champ-stage { position: fixed; inset: 64px 0 0 0; z-index: 3; overflow: hidden; background: radial-gradient(60% 55% at 50% 28%, #6e0c1d, #33050c 68%, #1c0206); color: #fff; }
+.champ-stage .ch-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 18vh; background: linear-gradient(180deg, #4a1d0b, #2a0f04); box-shadow: inset 0 6px 0 #c99a00; }
+.champ-stage .ch-beam { position: absolute; top: -10vh; width: 34vw; height: 120vh; background: linear-gradient(180deg, rgba(255,240,190,.0), rgba(255,240,190,.2) 50%, rgba(255,240,190,.04)); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); transform-origin: 50% 0; opacity: 0; transition: opacity .6s, transform 1.2s cubic-bezier(.3,.9,.3,1); mix-blend-mode: screen; }
+.champ-stage .ch-beam.b1 { left: 33vw; } .champ-stage .ch-beam.b2 { left: 7vw; transform: rotate(-14deg); } .champ-stage .ch-beam.b3 { left: 59vw; transform: rotate(14deg); }
+.champ-stage.lit3 .ch-beam.b3, .champ-stage.lit2 .ch-beam.b2, .champ-stage.lit1 .ch-beam.b1 { opacity: 1; }
+.champ-stage.lit1 .ch-beam.b2 { transform: rotate(-6deg); } .champ-stage.lit1 .ch-beam.b3 { transform: rotate(6deg); }
+.ch-curtain { position: absolute; top: 0; bottom: 0; width: 51%; z-index: 8; background: repeating-linear-gradient(90deg, #4f0814 0 10px, #8e1428 26px, #b12c45 34px, #7c0d20 46px, #4f0814 58px); box-shadow: inset 0 -60px 80px rgba(0,0,0,.45); transition: transform 1.7s cubic-bezier(.65,0,.25,1); }
+.ch-curtain.l { left: 0; } .ch-curtain.r { right: 0; }
+.ch-curtain::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 18px; background: repeating-linear-gradient(90deg, #f5c518 0 6px, #c99a00 6px 12px); }
+.champ-stage.open .ch-curtain.l { transform: translateX(-90%); }
+.champ-stage.open .ch-curtain.r { transform: translateX(90%); }
+.ch-valance { position: absolute; top: 0; left: 0; right: 0; height: 60px; z-index: 9; }
+.ch-valance svg { width: 100%; height: 100%; display: block; }
+.ch-title { position: absolute; top: 6vh; left: 0; right: 0; z-index: 6; text-align: center; margin: 0; }
+.ch-title small { display: block; color: var(--gold); font-size: 16px; font-weight: 900; letter-spacing: .3em; text-transform: uppercase; }
+.ch-title span { display: inline-block; margin-top: 6px; font-size: clamp(30px, 4.4vw, 60px); font-weight: 900; text-shadow: 0 4px 0 rgba(0,0,0,.35); }
+.ch-title span.pop { animation: pop .6s cubic-bezier(.2,.9,.3,1.5); }
+.ch-podium { position: absolute; left: 50%; bottom: 8vh; z-index: 5; transform: translateX(-50%); display: flex; align-items: flex-end; }
+.ch-step { position: relative; width: min(300px, 26vw); display: flex; flex-direction: column; align-items: center; }
+.ch-step.p1 { z-index: 2; width: min(330px, 29vw); }
+.ch-step .who { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(-46vh) scale(.7); transition: transform .8s cubic-bezier(.2,.9,.3,1.25) .45s, opacity .3s .45s; }
+.ch-step .tag { max-width: 92%; padding: 6px 16px; border-radius: 999px; background: #fffaf0; color: var(--maroon); font-size: clamp(18px, 1.8vw, 26px); font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 5px 0 #e3cfa8, 0 10px 20px rgba(0,0,0,.3); }
+.ch-step .fig { position: relative; height: 22vh; margin: 8px 0 -.6vh; }
+.ch-step.p1 .fig { height: 26vh; margin-top: 5.5vh; }
+.ch-step .fig > svg:not(.crown) { height: 100%; width: auto; display: block; }
+.ch-step .fig .av { width: 18vh; height: 18vh; margin-top: 6vh; }
+.ch-step .crown { position: absolute; left: 50%; top: -4.6vh; width: 8vh; height: auto; margin-left: -4vh; opacity: 0; transform: translateY(-30vh) rotate(-30deg); transition: transform .7s cubic-bezier(.2,.9,.3,1.4) 1.3s, opacity .2s 1.3s; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); }
+.ch-step .block { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; padding-top: 2.4vh; background: linear-gradient(90deg, #5e0a18, #9b1c33 30%, #b12c45 50%, #7c0d20 80%, #4f0814); border-top: 10px solid var(--gold); border-radius: 6px 6px 0 0; box-shadow: 0 -2px 0 #ffe27a, 0 20px 40px rgba(0,0,0,.45); transform: scaleY(0); transform-origin: bottom; transition: transform .7s cubic-bezier(.2,.9,.3,1.2); }
+.ch-step .block::after { content: ''; position: absolute; left: 0; right: 0; bottom: 8px; height: 22px; opacity: .55; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23f5c518' stroke-width='5'%3E%3Cellipse cx='32' cy='16' rx='8' ry='13'/%3E%3Cellipse cx='32' cy='48' rx='8' ry='13'/%3E%3Cellipse cx='16' cy='32' rx='13' ry='8'/%3E%3Cellipse cx='48' cy='32' rx='13' ry='8'/%3E%3C/g%3E%3C/svg%3E"); border-top: 2px solid rgba(245,197,24,.6); border-bottom: 2px solid rgba(245,197,24,.6); }
+.ch-step .block b { font-size: min(7vw, 10vh); line-height: 1; font-weight: 900; color: var(--gold); text-shadow: 0 5px 0 #5e0a18, 0 0 30px rgba(245,197,24,.4); }
+.ch-step .block small { font-size: 15px; font-weight: 900; letter-spacing: .3em; color: #ffe9b0; margin-bottom: 4px; }
+.ch-step .block em { font-style: normal; font-weight: 800; color: #ffe9b0; margin-top: 6px; font-size: clamp(14px, 1.3vw, 18px); }
+.ch-step.p1 .block { height: 25vh; } .ch-step.p2 .block { height: 20vh; } .ch-step.p3 .block { height: 16.5vh; }
+.ch-step.p2 .block b, .ch-step.p3 .block b { font-size: min(5.4vw, 7.6vh); }
+.ch-step.show .block { transform: none; }
+.ch-step.show .who { opacity: 1; transform: none; }
+.ch-step.show .crown { opacity: 1; transform: none; }
+.ch-step.p1.show .fig { animation: cheer 1.1s ease-in-out 1.6s infinite; }
+@keyframes cheer { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-16px) rotate(-3deg); } 60% { transform: translateY(0) rotate(3deg); } }
+.ch-step.empty .who { display: none; }
+.ch-acts { position: absolute; right: 26px; bottom: 10px; z-index: 10; display: flex; gap: 10px; opacity: 0; transform: translateY(20px); transition: opacity .5s, transform .5s; pointer-events: none; }
+.champ-stage.done .ch-acts { opacity: 1; transform: none; pointer-events: auto; }
+.ch-acts .ch-next { background: linear-gradient(180deg, #ffe066, var(--gold)); color: var(--maroon-d); box-shadow: 0 6px 0 var(--gold-d); font-size: 20px; padding: 14px 26px; animation: breathe 1.6s ease-in-out infinite; }
+.ch-acts .qbtn { height: auto; padding: 14px 18px; background: rgba(255,255,255,.14); }
+.ch-skip { position: absolute; right: 26px; bottom: 10px; z-index: 10; background: rgba(255,255,255,.12); color: #fff; box-shadow: none; font-size: 15px; padding: 10px 16px; }
+.champ-stage.done .ch-skip { display: none; }
+
+/* ---------- report ---------- */
+.qz-rep { align-self: center; width: min(1200px, 100%); background: #fffaf0; color: var(--ink); border-radius: 26px; padding: 22px 30px; text-align: center; box-shadow: 0 18px 40px rgba(30,0,6,.35); }
+.qz-rep .lab { font-weight: 900; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #a08a7d; }
+.qz-rep .bar { position: relative; width: min(560px, 100%); height: 40px; margin: 22px auto 4px; border-radius: 999px; border: 3px solid #e2cfb2; background: #f7f0e5; }
+.qz-rep .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: linear-gradient(180deg, #ffe066, #f5a800); transition: width 1s; }
+.qz-rep .bar .k { position: absolute; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: var(--maroon); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 17px; box-shadow: 0 0 0 5px #fff, 0 6px 14px rgba(0,0,0,.25); }
+.qz-rep .scale { display: flex; justify-content: space-between; width: min(560px, 100%); margin: 0 auto; font-size: 12px; font-weight: 700; color: #b8a597; }
+.qz-rep h3 { margin: 14px 0 4px; font-size: 26px; font-weight: 900; color: var(--maroon); }
+.qz-rep p { margin: 0 0 16px; color: var(--muted); font-weight: 700; }
+.qz-rep .acts { display: flex; justify-content: center; gap: 10px; }
+.qz-rep .acts button { min-width: 180px; font-size: 17px; padding: 12px 20px; }
+.qz-panel { align-self: center; width: min(1200px, 100%); background: #fff; border-radius: 26px; overflow: hidden; box-shadow: 0 18px 40px rgba(30,0,6,.35); }
+.qz-panel .body { padding: 14px 20px 18px; }
+.qz-reptabs { align-self: center; margin-bottom: -6px; }
+.bdt th .qa { display: block; font-size: 11px; color: #a08a7d; font-weight: 700; }
+.qcopy.ok, [data-copy].ok { background: #16a36a !important; color: #fff !important; }
+@media (max-width: 1100px) {
+	.qz-live { grid-template-columns: 1fr; }
+	.qz-side { flex-direction: row; flex-wrap: wrap; }
+	.qz-side > * { flex: 1; min-width: 240px; }
+	.qz-lb .hd, .qz-row { grid-template-columns: 38px minmax(120px, 1fr) minmax(140px, 1.4fr) 90px 30px; gap: 10px; }
+}
+@media (max-width: 960px) {
+	.qz-ticket { flex-direction: column; }
+	.tk-main { min-width: 0; }
+	.tk-stub { border-left: 0; border-top: 3px dashed #e3cfa8; }
+	.tk-stub::before, .tk-stub::after { display: none; }
+	.tk-row .code { font-size: 40px; letter-spacing: 6px; }
+	.qz-start .go { width: min(380px, 60vw); }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 {% endraw %}
 </head>
 <body data-session="{{ session | e }}">
+<div id="qzBg" aria-hidden="true"><div class="curtain l"></div><div class="curtain r"></div><div class="valance"><svg viewBox="0 0 1600 66" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a0a13"/><stop offset="1" stop-color="#9b1c33"/></linearGradient></defs><path d="M0 0 H1600 V16 Q1500 66 1400 16 Q1300 66 1200 16 Q1100 66 1000 16 Q900 66 800 16 Q700 66 600 16 Q500 66 400 16 Q300 66 200 16 Q100 66 0 16 Z" fill="url(#vlg)"/><path d="M60 18 Q100 44 140 18 M260 18 Q300 44 340 18 M460 18 Q500 44 540 18 M660 18 Q700 44 740 18 M860 18 Q900 44 940 18 M1060 18 Q1100 44 1140 18 M1260 18 Q1300 44 1340 18 M1460 18 Q1500 44 1540 18" fill="none" stroke="#5e0a18" stroke-width="3" vector-effect="non-scaling-stroke" opacity=".7"/><path d="M1600 16 Q1500 66 1400 16 Q1300 66 1200 16 Q1100 66 1000 16 Q900 66 800 16 Q700 66 600 16 Q500 66 400 16 Q300 66 200 16 Q100 66 0 16" fill="none" stroke="#f5c518" stroke-width="5" vector-effect="non-scaling-stroke"/><path d="M1600 16 Q1500 66 1400 16 Q1300 66 1200 16 Q1100 66 1000 16 Q900 66 800 16 Q700 66 600 16 Q500 66 400 16 Q300 66 200 16 Q100 66 0 16" fill="none" stroke="#c99a00" stroke-width="5" stroke-dasharray="2 7" vector-effect="non-scaling-stroke" transform="translate(0 4)"/></svg></div><div class="lights" id="qzLights"></div></div>
+<div id="qzBar">
+	<div class="brand"><span class="spark">★</span><div><span><b>SSB</b> Live Quiz</span><small>mode Quizizz</small></div></div>
+	<div class="mid"><span class="qpin hidden" id="qzPin"><small>PIN</small><span id="qzPinTxt"></span><button type="button" data-copy="pin" title="Salin kode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></span></div>
+	<div class="right">
+		<span class="qmode" id="qzMode"><button type="button" data-mode="Kahoot">Kahoot</button><button type="button" data-mode="Quizizz">Quizizz</button></span>
+		<button type="button" class="qbtn music" id="qzMusic"></button>
+		<button type="button" class="qbtn" id="qzFull" title="Layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+		<button type="button" class="qbtn end" id="qzEnd">Akhiri</button>
+	</div>
+</div>
 <div class="band"></div>
 <header>
 	<div class="brand"><span class="spark">★</span><div><span><b>SSB</b> Live Quiz</span><small id="title"></small></div></div>
@@ -326,6 +604,62 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 		<div class="card"><div class="summary" id="dSummary"></div><div class="tabs" data-for="detail"><button type="button" data-tab="questions" class="on">Per pertanyaan</button><button type="button" data-tab="players">Per peserta</button></div><div id="dDetail"></div></div>
 	</section>
 
+	<section class="view qzv" id="vQzLobby">
+		<div class="qz-hero">
+			<div class="qz-ticket">
+				<div class="tk-main">
+					<div class="tk-kick">★ TIKET MASUK<i></i>SSB LIVE QUIZ</div>
+					<div class="tk-title" id="qzTitle"></div>
+					<div class="tk-row"><span class="n">1</span><div><small>Buka di HP atau laptop</small><span class="url" id="qzUrl"></span></div><button type="button" class="cp" data-copy="url" title="Salin tautan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
+					<div class="tk-row"><span class="n">2</span><div><small>Masukkan kode bergabung</small><span class="code" id="qzCode"></span></div><button type="button" class="cp" data-copy="pin" title="Salin kode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div>
+				</div>
+				<div class="tk-stub"><div class="qrimg" id="qzQr"></div><span>Pindai &amp; langsung gabung</span></div>
+			</div>
+			<div class="qz-start"><button type="button" class="go" id="qzStart"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6L19 12Z"/></svg>MULAI</button><span class="cnt" id="qzCnt"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6v1h-13Z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.6 13.2c3.4-.6 6 1.6 6 4.8v1h-4.4"/></svg><b id="qzCount">0</b>peserta</span></div>
+		</div>
+		<div class="qz-stage"><div class="qz-floor" id="qzFloor"></div></div>
+	</section>
+
+	<section class="view qzv" id="vQzLive">
+		<div class="qz-alldone hidden" id="qzAllDone">🎉 Semua peserta sudah selesai!<button type="button" id="qzChamp">🏆 Tampilkan juara</button></div>
+		<div class="qz-live">
+			<div class="qz-main">
+				<div class="qz-mh"><div class="qz-tabs" data-for="qz"><button type="button" data-tab="board" class="on">Peringkat</button><button type="button" data-tab="questions">Per pertanyaan</button></div><span class="sp"></span><span class="people"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6v1h-13Z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.6 13.2c3.4-.6 6 1.6 6 4.8v1h-4.4"/></svg><span id="qzPeople"></span></span></div>
+				<div class="body" id="qzBody"></div>
+			</div>
+			<aside class="qz-side">
+				<div class="qz-card"><h4>🎯 Akurasi kelas</h4><div class="qz-gauge"><svg viewBox="0 0 120 120"><defs><linearGradient id="qzGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#f09a00"/></linearGradient></defs><circle cx="60" cy="60" r="50" fill="none" stroke="#f3ebde" stroke-width="13"/><circle class="arc" id="qzArc" cx="60" cy="60" r="50" fill="none" stroke="url(#qzGold)" stroke-width="13" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg><div class="mid"><b id="qzAccPct">–</b><small>jawaban benar</small></div></div><div class="qz-note" id="qzAccNote"></div></div>
+				<div class="qz-card"><h4>🏁 Sudah selesai</h4><div class="qz-donen"><b id="qzDoneN">0</b><span id="qzDoneOf">/ 0 peserta</span></div><div class="pbar" id="qzDoneBar"><i style="width:0"></i><b id="qzDonePct"></b></div><div class="qz-faces" id="qzFaces"></div></div>
+				<div class="qz-card"><h4>🔥 Paling membara</h4><div class="qz-hot" id="qzHot"></div></div>
+			</aside>
+		</div>
+	</section>
+
+	<section class="view qzv" id="vQzPodium">
+		<div class="champ-stage" id="champStage">
+			<div class="ch-beam b2"></div><div class="ch-beam b3"></div><div class="ch-beam b1"></div>
+			<div class="ch-floor"></div>
+			<h2 class="ch-title"><small>SSB Live Quiz</small><span id="champTitle">Dan juaranya adalah…</span></h2>
+			<div class="ch-podium" id="qzPodium"></div>
+			<div class="ch-curtain l"></div><div class="ch-curtain r"></div>
+			<div class="ch-valance"><svg viewBox="0 0 1600 66" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="vlg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a0a13"/><stop offset="1" stop-color="#9b1c33"/></linearGradient></defs><path d="M0 0 H1600 V16 Q1500 66 1400 16 Q1300 66 1200 16 Q1100 66 1000 16 Q900 66 800 16 Q700 66 600 16 Q500 66 400 16 Q300 66 200 16 Q100 66 0 16 Z" fill="url(#vlg2)"/><path d="M60 18 Q100 44 140 18 M260 18 Q300 44 340 18 M460 18 Q500 44 540 18 M660 18 Q700 44 740 18 M860 18 Q900 44 940 18 M1060 18 Q1100 44 1140 18 M1260 18 Q1300 44 1340 18 M1460 18 Q1500 44 1540 18" fill="none" stroke="#5e0a18" stroke-width="3" vector-effect="non-scaling-stroke" opacity=".7"/><path d="M1600 16 Q1500 66 1400 16 Q1300 66 1200 16 Q1100 66 1000 16 Q900 66 800 16 Q700 66 600 16 Q500 66 400 16 Q300 66 200 16 Q100 66 0 16" fill="none" stroke="#f5c518" stroke-width="5" vector-effect="non-scaling-stroke"/><path d="M1600 16 Q1500 66 1400 16 Q1300 66 1200 16 Q1100 66 1000 16 Q900 66 800 16 Q700 66 600 16 Q500 66 400 16 Q300 66 200 16 Q100 66 0 16" fill="none" stroke="#c99a00" stroke-width="5" stroke-dasharray="2 7" vector-effect="non-scaling-stroke" transform="translate(0 4)"/></svg></div>
+			<button type="button" class="ch-skip" id="champSkip">Lewati ›</button>
+			<div class="ch-acts"><button type="button" class="qbtn" id="champAgain">↺ Putar lagi</button><button type="button" class="ch-next" id="qzToReport">Lanjut ke ulasan ›</button></div>
+		</div>
+	</section>
+
+	<section class="view qzv" id="vQzReport">
+		<div class="qz-rep">
+			<div class="lab">Akurasi kelas</div>
+			<div class="bar"><i id="qzRg" style="width:0"></i><span class="k" id="qzRk"></span></div>
+			<div class="scale"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+			<h3 id="qzRh"></h3><p id="qzRp"></p>
+			<div class="acts"><button type="button" class="b-ghost" id="qzBackPodium">🏆 Lihat juara</button><button type="button" class="b-maroon" id="qzReview">Ulas soal</button><button type="button" class="b-ghost" id="qzClose">Tutup</button></div>
+		</div>
+		<div class="qz-tabs qz-reptabs" data-for="rep"><button type="button" data-tab="players" class="on">Ringkasan peserta</button><button type="button" data-tab="questions">Per pertanyaan</button></div>
+		<div class="qz-panel"><div class="body" id="qzRepBody"></div></div>
+	</section>
+
 	<section class="view" id="vFinal">
 		<h2 style="color:#fff;text-align:center;margin:0;font-size:40px;font-weight:900">Juara kuis</h2>
 		<div class="podium" id="podium"></div>
@@ -362,11 +696,11 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 	let seen = new Set();
 	let celebrated = false;
 	let detailOpen = false;
-	const tabs = { live: 'questions', detail: 'questions' };
+	const tabs = { live: 'questions', detail: 'questions', qz: 'board', rep: 'players' };
 	const MUSIC = window.SSBMusic;
 	MUSIC.button($('musicBtn'), 'ssb-live-quiz:music-host', true);
 
-	const VIEWS = ['vLobby', 'vQuestion', 'vReview', 'vBoard', 'vLive', 'vDetail', 'vFinal'];
+	const VIEWS = ['vLobby', 'vQuestion', 'vReview', 'vBoard', 'vLive', 'vDetail', 'vFinal', 'vQzLobby', 'vQzLive', 'vQzPodium', 'vQzReport'];
 	const showView = (id) => VIEWS.forEach((v) => $(v).classList.toggle('on', v === id));
 	const showButtons = (ids) => ['startBtn', 'revealBtn', 'boardBtn', 'nextBtn', 'champBtn', 'detailBtn', 'closeBtn'].forEach((b) => $(b).classList.toggle('hidden', !ids.includes(b)));
 	const avatar = (k) => AV.svg(k);
@@ -385,6 +719,12 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 		const self = s.mode === 'Quizizz';
 		const key = s.status + ':' + s.index;
 		music(s);
+		document.body.classList.toggle('qz', self);
+		if (self) {
+			renderQz(s);
+			drawn = key;
+			return;
+		}
 
 		document.body.classList.remove('full');
 		if (self && s.status === 'Question') {
@@ -436,7 +776,8 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 			MUSIC.stop();
 			if (!fanfared) {
 				fanfared = true;
-				setTimeout(() => MUSIC.fanfare(), 900);
+				// in Quizizz mode the champion scene plays its own drumroll and fanfare
+				if (s.mode !== 'Quizizz') setTimeout(() => MUSIC.fanfare(), 900);
 			}
 			return;
 		}
@@ -760,6 +1101,412 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 			setTimeout(() => UI.confetti(7000, 260), 1200);
 		}
 	}
+
+	// ======================================================= Quizizz mode (SSB stage)
+	let qzReport = false;
+	const figure = (key) => (window.SSBChar && SSBChar.is(key) ? SSBChar.figure(key) : `<div class="av">${avatar(key)}</div>`);
+
+	// ---------- background: drifting gold sparkles, and lights for the lobby ----------
+	(function decorate() {
+		const bg = $('qzBg');
+		for (let i = 0; i < 16; i++) {
+			const sp = document.createElement('i');
+			const z = 6 + Math.random() * 10;
+			sp.className = 'spk';
+			Object.assign(sp.style, { left: Math.random() * 100 + '%', width: z + 'px', height: z + 'px', animationDuration: 9 + Math.random() * 9 + 's', animationDelay: -Math.random() * 14 + 's' });
+			bg.append(sp);
+		}
+		// four swags of wire; on a curve from (x0, 4) to (x1, 4) through (mid, 64), y = 4 + 120 t (1 - t)
+		const COLORS = ['#ffd23f', '#ff9a3d', '#fff1b8', '#ff6b81', '#8ff0cf'];
+		let wire = '';
+		let bulbs = '';
+		let c = 0;
+		for (let k = 0; k < 4; k++) {
+			const x0 = k * 25;
+			wire += `<path d="M${x0} 4 Q${x0 + 12.5} 64 ${x0 + 25} 4" fill="none" stroke="#2a160c" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+			for (let j = 1; j < 8; j++) {
+				const t = j / 8;
+				bulbs += `<i class="bulb" style="left:${x0 + 25 * t}%;top:${4 + 120 * t * (1 - t)}px;--c:${COLORS[c++ % COLORS.length]};animation-delay:${-(c % 5) * 0.45}s"></i>`;
+			}
+		}
+		$('qzLights').innerHTML = `<svg viewBox="0 0 100 70" preserveAspectRatio="none">${wire}</svg>${bulbs}`;
+	})();
+
+	function renderQz(s) {
+		document.body.classList.remove('full');
+		const playing = s.status !== 'Lobby' && s.status !== 'Finished';
+		document.body.dataset.qz = s.status === 'Lobby' ? 'lobby' : s.status === 'Finished' ? 'end' : 'live';
+		$('qzMode').classList.toggle('hidden', s.status !== 'Lobby');
+		$('qzPin').classList.toggle('hidden', !playing);
+		$('qzPinTxt').textContent = s.pin;
+		$('qzEnd').classList.toggle('hidden', s.status === 'Finished');
+		$('qzEnd').textContent = s.status === 'Lobby' ? 'Akhiri' : 'Selesai';
+		document.querySelectorAll('#qzMode button').forEach((b) => b.classList.toggle('on', b.dataset.mode === 'Quizizz'));
+		if (s.status === 'Lobby') {
+			champ.ran = false;
+			showView('vQzLobby');
+			drawQzLobby(s);
+		} else if (s.status === 'Finished') {
+			showView(qzReport && s.live ? 'vQzReport' : 'vQzPodium');
+			if (!champ.ran) runChamp(s.leaderboard || []);
+			if (s.live) drawQzReport(s.live, s);
+		} else {
+			showView('vQzLive');
+			drawQzLive(s);
+		}
+	}
+
+	// ---------- lobby: players walk onto the stage and say hello ----------
+	const HELLO = ['Halo!', 'Hai semua!', 'Siap!', 'Gas!', 'Semangat!', 'Ayo mulai!', 'Mantap!', 'Hadir!'];
+	let lobbyFirst = true;
+	let lobbyCount = -1;
+	function drawQzLobby(s) {
+		$('qzTitle').textContent = s.title;
+		$('qzUrl').textContent = s.join_url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
+		$('qzCode').textContent = s.pin;
+		if (s.qr && !$('qzQr').dataset.done) {
+			$('qzQr').innerHTML = `<img src="${s.qr}" alt="QR untuk bergabung">`;
+			$('qzQr').dataset.done = '1';
+		}
+		$('qzCount').textContent = s.player_count;
+		if (lobbyCount >= 0 && s.player_count > lobbyCount) {
+			$('qzCnt').classList.remove('bump');
+			void $('qzCnt').offsetWidth;
+			$('qzCnt').classList.add('bump');
+		}
+		lobbyCount = s.player_count;
+		$('qzStart').disabled = s.player_count === 0;
+		const box = $('qzFloor');
+		const sig = s.players.map((p) => p.name + p.avatar).join('|');
+		if (box.dataset.sig === sig) return;
+		box.dataset.sig = sig;
+		box.classList.toggle('many', s.players.length > 14);
+		if (!s.players.length) {
+			box.innerHTML = '<div class="wait"><span>🎤</span><span>Panggung siap! Menunggu peserta naik…</span></div>';
+			lobbyFirst = false;
+			return;
+		}
+		box.querySelector('.wait')?.remove();
+		const have = new Map([...box.querySelectorAll('.qz-guy')].map((el) => [el.dataset.key, el]));
+		const fresh = [];
+		s.players.forEach((p) => {
+			let el = have.get(p.name);
+			if (!el) {
+				el = document.createElement('div');
+				el.className = 'qz-guy';
+				el.dataset.key = p.name;
+				fresh.push(el);
+			}
+			box.append(el); // keeps the order of joining
+			if (el.dataset.av !== p.avatar) {
+				el.dataset.av = p.avatar;
+				el.innerHTML = `<span class="tag">${esc(p.nickname)}</span><div class="fig">${figure(p.avatar)}</div><button class="kick" type="button" title="Keluarkan">×</button>`;
+				el.querySelector('.kick').addEventListener('click', () => act('kick', p.name));
+			}
+			have.delete(p.name);
+		});
+		have.forEach((el) => el.remove());
+		// newcomers walk in from the nearer side of the stage
+		const half = box.clientWidth / 2;
+		fresh.forEach((el, i) => {
+			const fromLeft = el.offsetLeft + el.offsetWidth / 2 < half;
+			el.style.setProperty('--from', (fromLeft ? -1 : 1) * (half + 160) + 'px');
+			el.style.animationDelay = (lobbyFirst ? i * 0.12 : 0) + 's';
+			el.classList.add('walk');
+			setTimeout(() => el.classList.remove('walk'), 1500 + (lobbyFirst ? i * 120 : 0));
+			if (!lobbyFirst) {
+				const say = document.createElement('span');
+				say.className = 'say';
+				say.textContent = HELLO[Math.floor(Math.random() * HELLO.length)];
+				say.style.animationDelay = '1.1s';
+				el.append(say);
+				setTimeout(() => say.remove(), 3900);
+			}
+		});
+		if (fresh.length && !lobbyFirst) MUSIC.blip(true);
+		lobbyFirst = false;
+	}
+
+	// ---------- live: leaderboard, class accuracy, who is done, hot streaks ----------
+	function streakOf(marks) {
+		let n = 0;
+		marks.forEach((m) => {
+			if (m === 'c') n++;
+			else if (m === 'w' || m === 'x') n = 0;
+		});
+		return n;
+	}
+	function classAccuracy(live, finished) {
+		// while playing: right / answered; at the end: everyone's accuracy over all questions
+		if (finished) {
+			const scored = live.questions.filter((q) => !q.poll).length;
+			if (!scored || !live.players.length) return null;
+			const sum = live.players.reduce((a, p) => a + p.marks.filter((m) => m === 'c').length / scored, 0);
+			return Math.round((sum / live.players.length) * 100);
+		}
+		let r = 0;
+		let n = 0;
+		live.players.forEach((p) =>
+			p.marks.forEach((m, i) => {
+				if (!m || live.questions[i].poll) return;
+				n++;
+				if (m === 'c') r++;
+			})
+		);
+		return n ? Math.round((r / n) * 100) : null;
+	}
+
+	let qzSig = '';
+	const seen7 = new Map(); // name -> { score, pct, done } from the last drawing
+	function drawQzLive(s) {
+		const live = s.live || { players: [], questions: [], done: 0 };
+		const n = s.player_count;
+		const all = n > 0 && live.done >= n;
+		$('qzAllDone').classList.toggle('hidden', !all);
+		$('vQzLive').classList.toggle('alldone-on', all);
+		$('qzPeople').textContent = n + ' peserta · ' + s.total + ' soal';
+		const sig = JSON.stringify(live) + tabs.qz;
+		if (sig === qzSig) return;
+		qzSig = sig;
+		drawSide(live, n);
+		const body = $('qzBody');
+		if (tabs.qz !== 'board') {
+			keepScroll(body, questionsList(live));
+			return;
+		}
+		if (!$('qzRows')) {
+			body.dataset.html = '';
+			body.innerHTML = '<div class="qz-lb"><div class="hd"><span>#</span><span>Peserta</span><span>Progres &amp; streak</span><span class="r">Skor</span><span></span></div><div class="qz-lb" id="qzRows"></div></div>';
+		}
+		const total = live.questions.length || s.total;
+		const moves = [];
+		flip(
+			$('qzRows'),
+			live.players.map((p) => {
+				const st = streakOf(p.marks);
+				const answered = p.marks.filter(Boolean).length;
+				const pct = total ? Math.round((answered / total) * 100) : 0;
+				const done = !!p.done || (total > 0 && answered >= total);
+				const was = seen7.get(p.name);
+				if (was) moves.push({ key: p.name, from: was.pct !== pct ? was.pct : null, gain: p.score > was.score ? p.score - was.score : 0, fin: done && !was.done });
+				seen7.set(p.name, { score: p.score, pct, done });
+				return {
+					key: p.name,
+					cls: 'qz-row' + (done ? ' fin' : ''),
+					html:
+						`<span class="rk ${p.rank <= 3 ? 'r' + p.rank : ''}">${p.rank}</span>` +
+						`<span class="who"><span class="av">${avatar(p.avatar)}</span><span>${esc(p.nickname)}</span></span>` +
+						`<span class="prog"><span class="pbar ${done ? 'full' : ''}"><i style="width:${pct}%"></i><b>${done ? '🏁 Selesai' : answered + ' / ' + total}</b></span>` +
+						`<span class="streak ${st >= 3 ? 'on hot' : st ? 'on' : ''}" title="Benar beruntun"><span class="fl">🔥</span>${st}</span></span>` +
+						`<span class="sc">${fmt(p.score)}</span>` +
+						`<button class="x" type="button" data-kick="${esc(p.name)}" title="Keluarkan">×</button>`,
+				};
+			})
+		);
+		if (!live.players.length) {
+			$('qzRows').innerHTML = '<div class="state">Belum ada peserta.</div>';
+			return;
+		}
+		// the bar grows from where it was, new points float up, finishers flash
+		const rows = new Map([...$('qzRows').children].map((el) => [el.dataset.key, el]));
+		moves.forEach((m) => {
+			const el = rows.get(m.key);
+			if (!el) return;
+			const bar = el.querySelector('.pbar i');
+			if (bar && m.from !== null) {
+				const to = bar.style.width;
+				bar.style.transition = 'none';
+				bar.style.width = m.from + '%';
+				void bar.offsetWidth;
+				bar.style.transition = '';
+				bar.style.width = to;
+			}
+			if (m.gain) {
+				const g = document.createElement('em');
+				g.className = 'gain';
+				g.textContent = '+' + fmt(m.gain);
+				el.querySelector('.sc').append(g);
+				setTimeout(() => g.remove(), 1900);
+			}
+			if (m.fin) {
+				el.classList.add('justfin');
+				setTimeout(() => el.classList.remove('justfin'), 1500);
+			}
+		});
+	}
+	$('qzBody').addEventListener('click', (e) => {
+		const b = e.target.closest('[data-kick]');
+		if (b) act('kick', b.dataset.kick);
+	});
+
+	function drawSide(live, n) {
+		const pct = classAccuracy(live, false);
+		$('qzArc').style.strokeDashoffset = (314.16 * (1 - (pct ?? 0) / 100)).toFixed(1);
+		$('qzAccPct').textContent = pct === null ? '–' : pct + '%';
+		$('qzAccNote').textContent = pct === null ? 'Menunggu jawaban pertama…' : pct >= 80 ? 'Kelas lagi on fire! 🔥' : pct >= 50 ? 'Lumayan, terus semangat! 💪' : 'Masih pemanasan, ayo! 🙂';
+		$('qzDoneN').textContent = live.done;
+		$('qzDoneOf').textContent = '/ ' + n + ' peserta';
+		const dp = n ? Math.round((live.done / n) * 100) : 0;
+		$('qzDoneBar').querySelector('i').style.width = dp + '%';
+		$('qzDoneBar').classList.toggle('full', n > 0 && live.done >= n);
+		$('qzDonePct').textContent = dp + '%';
+		const done = live.players.filter((p) => p.done);
+		const faces = done.slice(0, 7).map((p) => `<span class="av" title="${esc(p.nickname)}">${avatar(p.avatar)}</span>`).join('') + (done.length > 7 ? `<span class="more">+${done.length - 7}</span>` : '');
+		if ($('qzFaces').dataset.html !== faces) {
+			$('qzFaces').dataset.html = faces;
+			$('qzFaces').innerHTML = faces;
+		}
+		const hot = live.players
+			.map((p) => ({ p, st: streakOf(p.marks) }))
+			.filter((x) => x.st > 0)
+			.sort((a, b) => b.st - a.st || a.p.rank - b.p.rank)
+			.slice(0, 3);
+		$('qzHot').innerHTML = hot.length
+			? hot.map(({ p, st }) => `<div class="h"><span class="av">${avatar(p.avatar)}</span><span class="nm">${esc(p.nickname)}</span><span class="streak on ${st >= 3 ? 'hot' : ''}"><span class="fl">🔥</span>${st}</span></div>`).join('')
+			: '<div class="none">Belum ada yang benar beruntun. Siapa duluan?</div>';
+	}
+
+	// ---------- champions: curtains open, then 3rd, 2nd and, after a drumroll, 1st ----------
+	const champ = { ran: false, timers: [], list: [] };
+	const CROWN = '<svg class="crown" viewBox="0 0 40 26"><path d="M3 22 1 6l10 8 9-12 9 12 10-8-2 16Z" fill="#f5c518" stroke="#c99a00" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="15" r="3" fill="#d42a4a"/><circle cx="8" cy="18" r="1.6" fill="#fff"/><circle cx="32" cy="18" r="1.6" fill="#fff"/></svg>';
+	function champTitle(text) {
+		const t = $('champTitle');
+		t.textContent = text;
+		t.classList.remove('pop');
+		void t.offsetWidth;
+		t.classList.add('pop');
+	}
+	const champWinner = () => (champ.list[0] ? 'Selamat, ' + champ.list[0].nickname + '! 🎉' : 'Kuis selesai!');
+	function runChamp(list) {
+		champ.ran = true;
+		champ.list = list;
+		champ.timers.forEach(clearTimeout);
+		champ.timers = [];
+		const stage = $('champStage');
+		$('qzPodium').innerHTML = [1, 0, 2]
+			.map((i) => {
+				const p = list[i];
+				const who = p ? `<div class="who"><span class="tag">${esc(p.nickname)}</span><div class="fig">${i === 0 ? CROWN : ''}${figure(p.avatar)}</div></div>` : '<div class="who"></div>';
+				return `<div class="ch-step p${i + 1} ${p ? '' : 'empty'}">${who}<div class="block"><small>JUARA</small><b>${i + 1}</b>${p ? `<em>${fmt(p.score)} poin</em>` : ''}</div></div>`;
+			})
+			.join('');
+		stage.className = 'champ-stage';
+		$('champTitle').textContent = list.length ? 'Dan juaranya adalah…' : 'Kuis selesai!';
+		const at = (ms, fn) => champ.timers.push(setTimeout(fn, ms));
+		const show = (n) => {
+			stage.querySelector('.p' + n).classList.add('show');
+			stage.classList.add('lit' + n);
+		};
+		at(400, () => stage.classList.add('open'));
+		at(2000, () => {
+			show(3);
+			champTitle('Juara 3');
+			if (list[2]) MUSIC.hit(3);
+		});
+		at(3600, () => {
+			show(2);
+			champTitle('Juara 2');
+			if (list[1]) MUSIC.hit(2);
+		});
+		at(5000, () => {
+			champTitle('Dan juara pertama…');
+			MUSIC.drumroll(1.9);
+		});
+		at(7000, () => {
+			show(1);
+			champTitle(champWinner());
+			MUSIC.fanfare();
+			if (list.length) UI.confetti(7000, 260);
+		});
+		at(8200, () => stage.classList.add('done'));
+	}
+	// jump to the end: everything shown, no sound
+	function endChamp() {
+		champ.timers.forEach(clearTimeout);
+		champ.timers = [];
+		const stage = $('champStage');
+		stage.classList.add('open', 'lit1', 'lit2', 'lit3', 'done');
+		stage.querySelectorAll('.ch-step').forEach((el) => el.classList.add('show'));
+		champTitle(champWinner());
+	}
+
+	// ---------- report: class accuracy and per-question marks ----------
+	let repSig = '';
+	function drawQzReport(live, s) {
+		const sig = JSON.stringify(live) + tabs.rep;
+		if (sig === repSig) return;
+		repSig = sig;
+		const pct = classAccuracy(live, true);
+		$('qzRg').style.width = (pct ?? 0) + '%';
+		$('qzRk').style.left = Math.min(95, Math.max(5, pct ?? 50)) + '%';
+		$('qzRk').textContent = pct === null ? '–' : pct + '%';
+		const [h, p] =
+			pct === null ? ['Belum ada jawaban', 'Tidak ada soal berpoin yang dijawab.']
+			: pct >= 80 ? ['Luar biasa! 🎉', 'Kelas ini sudah menguasai materinya.']
+			: pct >= 50 ? ['Lumayan! 💪', 'Ada beberapa soal yang perlu diulas bersama.']
+			: ['Baru pemanasan? 🔥', 'Yuk ulas lagi soal-soalnya bersama peserta.'];
+		$('qzRh').textContent = h;
+		$('qzRp').textContent = p;
+		keepScroll($('qzRepBody'), tabs.rep === 'players' ? qzTable(live) : questionsList(live));
+	}
+
+	function qzTable(live) {
+		const scored = live.questions.filter((q) => !q.poll).length;
+		const head = `<tr><th>#</th><th>Nama</th><th class="num">Skor</th><th>Akurasi</th>${live.questions.map((q) => `<th title="${esc(q.text)}">S${q.index + 1}<span class="qa">${q.poll ? 'poll' : q.accuracy === null ? '–' : q.accuracy + '%'}</span></th>`).join('')}</tr>`;
+		const rows = live.players
+			.map((p) => {
+				const right = p.marks.filter((m) => m === 'c').length;
+				const acc = scored ? Math.round((right / scored) * 100) : 0;
+				return `<tr><td>${p.rank}</td><td><div class="who"><span class="av">${avatar(p.avatar)}</span><span>${esc(p.nickname)}</span></div></td><td class="num">${fmt(p.score)}</td><td>${scored ? `${acc}% (${right}/${scored} benar)` : '–'}</td>${p.marks.map((m) => `<td><span class="mk ${m || 'e'}">${markIcon[m]}</span></td>`).join('')}</tr>`;
+			})
+			.join('');
+		const legend = '<div class="legend"><span><i class="dot c"></i>Benar</span><span><i class="dot w"></i>Salah</span><span><i class="dot x"></i>Tidak dijawab / waktu habis</span><span><i class="dot p"></i>Polling</span><span><i class="dot e"></i>Belum dikerjakan</span></div>';
+		return live.players.length ? `${legend}<div class="bdwrap"><table class="bdt"><thead>${head}</thead><tbody>${rows}</tbody></table></div>` : '<div class="state">Belum ada peserta.</div>';
+	}
+
+	// ---------- top bar and buttons ----------
+	MUSIC.button($('qzMusic'), 'ssb-live-quiz:music-host', true);
+	$('qzStart').addEventListener('click', () => act('start'));
+	$('qzChamp').addEventListener('click', () => act('finish'));
+	$('qzEnd').addEventListener('click', () => act(state && state.status === 'Lobby' ? 'end' : 'finish'));
+	document.querySelectorAll('#qzMode button').forEach((b) => b.addEventListener('click', () => act('mode', null, b.dataset.mode)));
+	$('qzFull').addEventListener('click', () => {
+		if (document.fullscreenElement) document.exitFullscreen();
+		else document.documentElement.requestFullscreen?.().catch(() => {});
+	});
+	document.querySelectorAll('[data-copy]').forEach((b) =>
+		b.addEventListener('click', () => {
+			if (!state) return;
+			const text = b.dataset.copy === 'pin' ? state.pin : state.join_url;
+			navigator.clipboard?.writeText(text).then(() => {
+				b.classList.add('ok');
+				b.title = 'Tersalin!';
+				setTimeout(() => b.classList.remove('ok'), 1200);
+			});
+		})
+	);
+	$('qzToReport').addEventListener('click', () => { qzReport = true; if (state) render(state); });
+	$('qzBackPodium').addEventListener('click', () => { qzReport = false; if (state) render(state); });
+	$('champSkip').addEventListener('click', endChamp);
+	$('champAgain').addEventListener('click', () => runChamp(champ.list));
+	$('qzReview').addEventListener('click', () => {
+		tabs.rep = 'questions';
+		document.querySelectorAll('[data-for="rep"] button').forEach((x) => x.classList.toggle('on', x.dataset.tab === 'questions'));
+		repSig = '';
+		if (state) render(state);
+	});
+	$('qzClose').addEventListener('click', () => window.close());
+	document.querySelectorAll('.qz-tabs').forEach((box) =>
+		box.addEventListener('click', (e) => {
+			const b = e.target.closest('button[data-tab]');
+			if (!b) return;
+			tabs[box.dataset.for] = b.dataset.tab;
+			box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+			qzSig = '';
+			repSig = '';
+			if (state) render(state);
+		})
+	);
 
 	async function refresh() {
 		if (busy) return;

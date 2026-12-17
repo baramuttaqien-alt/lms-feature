@@ -100,8 +100,17 @@ def clean_nickname(raw: str) -> str:
 	return name
 
 
+# A dress-up character: "q:" and one base-36 digit each for skin, hat, top,
+# bottom and shoes (drawn in public/live_quiz/characters.js).
+CHARACTER = re.compile(r"q:[0-9a-z]{5}")
+
+
+def valid_avatar(raw: str | None) -> bool:
+	return bool(raw) and (raw in AVATARS or bool(CHARACTER.fullmatch(raw)))
+
+
 def clean_avatar(raw: str | None) -> str:
-	return raw if raw in AVATARS else random.choice(AVATARS)
+	return raw if valid_avatar(raw) else random.choice(AVATARS)
 
 
 def _snapshot(quiz) -> list[dict]:
@@ -600,7 +609,7 @@ def set_avatar(session: str, player: str, token: str, avatar: str) -> dict:
 	_player(session, player, token)
 	if s.status != "Lobby":
 		frappe.throw(_("The quiz has started."))
-	if avatar not in AVATARS:
+	if not valid_avatar(avatar):
 		frappe.throw(_("Unknown character."))
 	frappe.db.set_value("Live Quiz Player", player, "avatar", avatar)
 	return {"avatar": avatar}
