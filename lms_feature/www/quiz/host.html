@@ -10,6 +10,7 @@
 <!-- csrf_token -->
 <script src="/assets/lms_feature/live_quiz/avatars.js?v={{ v }}"></script>
 <script src="/assets/lms_feature/live_quiz/ui.js?v={{ v }}"></script>
+<script src="/assets/lms_feature/live_quiz/music.js?v={{ v }}"></script>
 {% raw %}
 <style>
 :root { --maroon: #7c0d20; --maroon-d: #4a0a13; --maroon-l: #a3243a; --gold: #f5c518; --gold-d: #c99a00; --ink: #1c1917; --muted: #78716c; --cream: #f5f4f2; }
@@ -155,9 +156,14 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 .row { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 24px; padding: 16px 22px; font-size: 28px; font-weight: 900; box-shadow: 0 10px 24px rgba(60,10,20,.08); animation: slide .5s both cubic-bezier(.2,.9,.3,1.2); }
 @keyframes slide { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
 .row .pos { width: 46px; height: 46px; border-radius: 14px; background: var(--cream); color: var(--maroon); display: grid; place-items: center; }
-.row:nth-child(2) .pos { background: linear-gradient(180deg, #ffd84d, #f0a400); color: var(--ink); }
-.row:nth-child(3) .pos { background: linear-gradient(180deg, #ebe6e1, #b8b0a8); }
-.row:nth-child(4) .pos { background: linear-gradient(180deg, #e8a067, #b0612a); color: #fff; }
+.row { position: relative; }
+@keyframes pulse { 50% { transform: scale(1.06); box-shadow: 0 6px 0 var(--gold-d), 0 0 0 10px rgba(245,197,24,.3); } }
+.b-gold.pulse { animation: pulse 1.2s infinite; }
+.row .pos.r1 { background: linear-gradient(180deg, #ffd84d, #f0a400); color: var(--ink); }
+.row .pos.r2 { background: linear-gradient(180deg, #ebe6e1, #b8b0a8); }
+.row .pos.r3 { background: linear-gradient(180deg, #e8a067, #b0612a); color: #fff; }
+.row.climb { box-shadow: 0 0 0 4px var(--gold), 0 16px 34px rgba(60,10,20,.25); z-index: 2; }
+.row.quiet { animation: none; }
 .row .av { width: 64px; height: 64px; }
 .row .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .gain { font-size: 16px; color: #0f8a54; background: #e3f8ee; border-radius: 999px; padding: 4px 12px; }
@@ -184,6 +190,76 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 .rest .row .av { width: 38px; height: 38px; }
 .rest .row .pos { width: 36px; height: 36px; background: var(--cream) !important; color: var(--maroon) !important; }
 .err { color: #b42318; font-weight: 800; text-align: center; }
+
+/* music + mode switch */
+.music { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; font-size: 20px; box-shadow: none; }
+.modesw { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+.modesw button { text-align: left; padding: 12px 16px; border-radius: 18px; background: var(--cream); color: var(--ink); box-shadow: inset 0 0 0 2px #e7e2dc; font-size: 17px; }
+.modesw button small { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+.modesw button.on { background: #fff7d6; box-shadow: inset 0 0 0 3px var(--gold-d); }
+.modesw button.on::after { content: '✓'; float: right; color: var(--gold-d); }
+
+/* self-paced live board (Quizizz mode) */
+.livetop { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #fff; }
+.livetop .pill { background: rgba(255,255,255,.16); border-radius: 999px; padding: 10px 18px; font-weight: 900; font-size: 18px; }
+.alldone { display: flex; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(90deg, #36d68e, #0f8a54); color: #fff; border-radius: 22px; padding: 14px 20px; font-size: 22px; font-weight: 900; box-shadow: 0 10px 24px rgba(15,138,84,.3); animation: pop .5s cubic-bezier(.2,.9,.3,1.5); }
+.livegrid { display: flex; flex-direction: column; gap: 18px; flex: 1; min-height: 0; }
+.top5card { padding: 12px 20px 14px; }
+.top5card h3 { margin-bottom: 8px; font-size: 20px; }
+.top5 { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.chip5 { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 8px 8px; border-radius: 22px; background: var(--cream); font-weight: 900; box-shadow: 0 6px 16px rgba(60,10,20,.07); animation: rise .5s both cubic-bezier(.2,.9,.3,1.2); }
+.chip5.quiet { animation: none; }
+.chip5.climb { box-shadow: 0 0 0 4px var(--gold), 0 16px 34px rgba(60,10,20,.25); z-index: 2; }
+.chip5 .av { width: 56px; height: 56px; }
+.chip5 .pos { position: absolute; top: 8px; left: 8px; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: #fff; font-size: 16px; }
+.chip5 .pos.r1 { background: linear-gradient(180deg, #ffd84d, #f0a400); color: var(--ink); }
+.chip5 .pos.r2 { background: linear-gradient(180deg, #ebe6e1, #b8b0a8); }
+.chip5 .pos.r3 { background: linear-gradient(180deg, #e8a067, #b0612a); color: #fff; }
+.chip5 .nm5 { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted); }
+.chip5 .pts { font-size: 22px; color: var(--ink); line-height: 1.1; }
+#vLive .bdwrap { max-height: max(200px, calc(100vh - 610px)); }
+#vLive { gap: 14px; }
+#vLive .livegrid { gap: 14px; }
+#vLive .card:last-child { padding: 18px 22px; }
+.card h3 { margin: 0 0 14px; font-size: 24px; font-weight: 900; display: flex; justify-content: space-between; align-items: center; }
+.tabs { display: inline-flex; gap: 6px; background: var(--cream); border-radius: 16px; padding: 5px; margin-bottom: 14px; }
+.tabs button { padding: 8px 18px; font-size: 16px; border-radius: 12px; background: transparent; box-shadow: none; color: var(--muted); }
+.tabs button.on { background: #fff; color: var(--maroon); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.bdwrap { overflow: auto; max-height: calc(100vh - 330px); border-radius: 16px; }
+.bdt { border-collapse: separate; border-spacing: 0; width: 100%; font-weight: 800; }
+.bdt th { position: sticky; top: 0; background: #fff; z-index: 2; text-align: left; font-size: 13px; color: var(--muted); padding: 8px 6px; white-space: nowrap; }
+.bdt td { padding: 7px 6px; border-top: 1px solid #f0ece8; white-space: nowrap; }
+.bdt .who { display: flex; align-items: center; gap: 10px; position: sticky; left: 0; background: #fff; max-width: 260px; }
+.bdt .who .av { width: 34px; height: 34px; flex: none; }
+.bdt .who span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.bdt .num { text-align: right; }
+.acc { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.acc .meter { flex: 1; height: 8px; border-radius: 999px; background: #fde2e7; overflow: hidden; }
+.acc .meter i { display: block; height: 100%; background: #16a36a; border-radius: 999px; }
+.mk { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 14px; color: #fff; }
+.mk.c { background: #16a36a; } .mk.w { background: #e0334f; } .mk.x { background: #d6d0ca; color: #57534e; } .mk.p { background: #4d7cff; }
+.mk.e { background: transparent; box-shadow: inset 0 0 0 2px #ebe6e1; }
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot.c { background: #16a36a; } .dot.w { background: #e0334f; } .dot.x { background: #c9c2bb; } .dot.p { background: #4d7cff; } .dot.e { background: #fff; box-shadow: inset 0 0 0 2px #e7e2dc; }
+.state { font-size: 12px; border-radius: 999px; padding: 3px 10px; background: var(--cream); color: var(--muted); }
+.state.done { background: #e3f8ee; color: #0f8a54; }
+.qlist { display: flex; flex-direction: column; gap: 8px; }
+.qrow { display: grid; grid-template-columns: 42px 1fr 70px 150px; gap: 14px; align-items: center; background: var(--cream); border-radius: 16px; padding: 10px 14px; font-weight: 800; }
+.qrow .qn { width: 36px; height: 36px; border-radius: 12px; background: var(--maroon); color: #fff; display: grid; place-items: center; }
+.qrow .qt { overflow: hidden; }
+.qrow .qt div:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stackbar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #ebe6e1; margin-top: 6px; }
+.stackbar i { display: block; height: 100%; }
+.stackbar .r { background: #16a36a; } .stackbar .w { background: #e0334f; } .stackbar .n { background: #c9c2bb; }
+.qrow .pct { font-size: 22px; text-align: right; }
+.qrow .cnt { font-size: 14px; color: var(--muted); display: flex; gap: 10px; justify-content: flex-end; }
+.qrow .cnt b.r { color: #0f8a54; } .qrow .cnt b.w { color: #d42a4a; }
+.summary { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.summary .sbox { flex: 1; min-width: 150px; background: var(--cream); border-radius: 18px; padding: 12px 16px; font-weight: 800; color: var(--muted); }
+.summary .sbox b { display: block; font-size: 30px; color: var(--ink); }
+.summary .sbox.big { flex: 2; }
+.legend { display: flex; gap: 14px; font-size: 13px; font-weight: 800; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 {% endraw %}
@@ -192,7 +268,7 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 <div class="band"></div>
 <header>
 	<div class="brand"><span class="spark">★</span><div><span><b>SSB</b> Live Quiz</span><small id="title"></small></div></div>
-	<div class="meta"><span class="chip" id="progress"></span><span class="chip" id="count">0 pemain</span><span class="chip pin" id="pinChip"></span></div>
+	<div class="meta"><button class="music" id="musicBtn" type="button"></button><span class="chip" id="progress"></span><span class="chip" id="count">0 pemain</span><span class="chip pin" id="pinChip"></span></div>
 </header>
 <main>
 	<section class="view" id="vLobby">
@@ -204,6 +280,10 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 				<div class="qr" id="qr"></div>
 			</div>
 			<div class="card players">
+				<div class="modesw" id="modeSw">
+					<button type="button" data-mode="Kahoot">Mode Kahoot<small>Host memandu soal satu per satu</small></button>
+					<button type="button" data-mode="Quizizz">Mode Quizizz<small>Peserta mengerjakan sendiri, langsung lanjut</small></button>
+				</div>
 				<h2><span>Pemain di lobby</span><span class="count" id="lobbyCount">0</span></h2>
 				<div class="ptiles" id="ptiles"></div>
 			</div>
@@ -232,6 +312,20 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 		<div class="board"><h2>Papan peringkat</h2><div id="rows" style="display:flex;flex-direction:column;gap:12px"></div></div>
 	</section>
 
+	<section class="view" id="vLive">
+		<div class="livetop"><span class="pill">Mode Quizizz · peserta mengerjakan sendiri</span><div class="answered"><span id="liveDone"></span><div class="bar"><i id="liveBar" style="width:0"></i></div></div></div>
+		<div class="alldone hidden" id="allDone">🎉 Semua peserta sudah selesai! Tekan <u>Tampilkan juara</u></div>
+		<div class="livegrid">
+			<div class="card top5card"><h3><span>5 besar</span><span class="state" id="liveScored"></span></h3><div class="top5" id="liveTop"></div></div>
+			<div class="card"><div class="tabs" data-for="live"><button type="button" data-tab="questions" class="on">Per pertanyaan</button><button type="button" data-tab="players">Per peserta</button></div><div id="liveDetail"></div></div>
+		</div>
+	</section>
+
+	<section class="view" id="vDetail">
+		<h2 style="color:#fff;text-align:center;margin:0;font-size:36px;font-weight:900">Rincian hasil</h2>
+		<div class="card"><div class="summary" id="dSummary"></div><div class="tabs" data-for="detail"><button type="button" data-tab="questions" class="on">Per pertanyaan</button><button type="button" data-tab="players">Per peserta</button></div><div id="dDetail"></div></div>
+	</section>
+
 	<section class="view" id="vFinal">
 		<h2 style="color:#fff;text-align:center;margin:0;font-size:40px;font-weight:900">Juara kuis</h2>
 		<div class="podium" id="podium"></div>
@@ -246,6 +340,8 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 		<button class="b-gold hidden" id="revealBtn">Tampilkan jawaban</button>
 		<button class="b-ghost hidden" id="boardBtn">Papan peringkat</button>
 		<button class="b-maroon hidden" id="nextBtn">Soal berikutnya</button>
+		<button class="b-gold hidden" id="champBtn">Tampilkan juara</button>
+		<button class="b-ghost hidden" id="detailBtn">Lihat rincian</button>
 		<button class="b-ghost hidden" id="closeBtn">Tutup</button>
 	</div>
 </footer>
@@ -265,10 +361,14 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 	let busy = false;
 	let seen = new Set();
 	let celebrated = false;
+	let detailOpen = false;
+	const tabs = { live: 'questions', detail: 'questions' };
+	const MUSIC = window.SSBMusic;
+	MUSIC.button($('musicBtn'), 'ssb-live-quiz:music-host', true);
 
-	const VIEWS = ['vLobby', 'vQuestion', 'vReview', 'vBoard', 'vFinal'];
+	const VIEWS = ['vLobby', 'vQuestion', 'vReview', 'vBoard', 'vLive', 'vDetail', 'vFinal'];
 	const showView = (id) => VIEWS.forEach((v) => $(v).classList.toggle('on', v === id));
-	const showButtons = (ids) => ['startBtn', 'revealBtn', 'boardBtn', 'nextBtn', 'closeBtn'].forEach((b) => $(b).classList.toggle('hidden', !ids.includes(b)));
+	const showButtons = (ids) => ['startBtn', 'revealBtn', 'boardBtn', 'nextBtn', 'champBtn', 'detailBtn', 'closeBtn'].forEach((b) => $(b).classList.toggle('hidden', !ids.includes(b)));
 	const avatar = (k) => AV.svg(k);
 	const fmt = (n) => (n || 0).toLocaleString('id-ID');
 
@@ -282,11 +382,19 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 		$('progress').textContent = s.status === 'Lobby' ? 'Lobby' : s.status === 'Finished' ? 'Selesai' : 'Soal ' + (s.index + 1) + '/' + s.total;
 		$('endBtn').classList.toggle('hidden', s.status === 'Finished');
 		$('nextBtn').textContent = s.index + 1 >= s.total ? 'Lihat juara' : 'Soal berikutnya';
+		const self = s.mode === 'Quizizz';
 		const key = s.status + ':' + s.index;
+		music(s);
 
 		document.body.classList.remove('full');
-		if (s.status === 'Lobby') {
+		if (self && s.status === 'Question') {
+			$('progress').textContent = 'Sedang berlangsung';
+			showView('vLive');
+			showButtons(['champBtn']);
+			drawLive(s);
+		} else if (s.status === 'Lobby') {
 			showView('vLobby');
+			document.querySelectorAll('#modeSw button').forEach((b) => b.classList.toggle('on', b.dataset.mode === (s.mode || 'Kahoot')));
 			showButtons(['startBtn']);
 			$('startBtn').disabled = s.player_count === 0;
 			$('joinUrl').textContent = s.join_url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
@@ -309,15 +417,199 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 		} else if (s.status === 'Leaderboard') {
 			showView('vBoard');
 			showButtons(['nextBtn']);
-			if (drawn !== key) drawBoard((s.leaderboard || []).slice(0, 5));
+			if (drawn !== key) drawBoard(s.leaderboard || []);
 		} else {
-			showView('vFinal');
-			document.body.classList.add('full');
-			showButtons(['closeBtn']);
+			showView(detailOpen && s.live ? 'vDetail' : 'vFinal');
+			if (!detailOpen) document.body.classList.add('full');
+			showButtons(s.live ? ['detailBtn', 'closeBtn'] : ['closeBtn']);
+			$('detailBtn').textContent = detailOpen ? 'Lihat juara' : 'Lihat rincian';
 			if (drawn !== key) drawFinal(s.leaderboard || []);
+			if (s.live) drawDetail(s.live, s);
 		}
 		drawn = key;
 	}
+
+	// ---------- music ----------
+	let fanfared = false;
+	function music(s) {
+		if (s.status === 'Finished') {
+			MUSIC.stop();
+			if (!fanfared) {
+				fanfared = true;
+				setTimeout(() => MUSIC.fanfare(), 900);
+			}
+			return;
+		}
+		fanfared = false;
+		MUSIC.play(s.status === 'Question' ? 'game' : 'lobby');
+	}
+
+	// ---------- animated ranking (FLIP) ----------
+	// Keeps one element per player, moves it to its new place and animates the
+	// move, so a climb from #3 to #1 is seen as the row (or card) sliding there.
+	// Works for a column (Kahoot board) and a row of cards (Quizizz top 5).
+	function flip(box, items) {
+		[...box.children].forEach((el) => {
+			if (!el.dataset.key) el.remove();
+		});
+		if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+		const old = new Map([...box.children].filter((el) => el.dataset.key).map((el) => [el.dataset.key, el]));
+		const first = new Map([...old].map(([k, el]) => [k, el.getBoundingClientRect()]));
+		const boxAt = box.getBoundingClientRect();
+		const initial = old.size === 0;
+		const placed = [];
+		items.forEach((it, i) => {
+			let el = old.get(it.key);
+			if (!el) {
+				el = document.createElement('div');
+				el.dataset.key = it.key;
+			}
+			el.className = it.cls + (initial ? '' : ' quiet');
+			if (initial) el.style.animationDelay = i * 0.07 + 's';
+			if (el.dataset.html !== it.html) {
+				el.innerHTML = it.html;
+				el.dataset.html = it.html;
+			}
+			box.append(el);
+			placed.push(el);
+		});
+		const leaving = [...old.values()].filter((el) => !placed.includes(el));
+		if (initial || !box.animate) {
+			leaving.forEach((el) => el.remove());
+			return;
+		}
+		// whoever drops out stays where it was, takes no room, and fades away downwards
+		leaving.forEach((el) => {
+			const r = first.get(el.dataset.key);
+			Object.assign(el.style, { position: 'absolute', left: r.left - boxAt.left + 'px', top: r.top - boxAt.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: 0 });
+			box.append(el);
+			el.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(40px)', opacity: 0 }], { duration: 900, easing: 'ease-in', fill: 'forwards' }).onfinish = () => el.remove();
+		});
+		placed.forEach((el) => {
+			const was = first.get(el.dataset.key);
+			if (was === undefined) {
+				el.animate([{ transform: 'translateY(60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 650, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
+				return;
+			}
+			const now = el.getBoundingClientRect();
+			const dx = was.left - now.left;
+			const dy = was.top - now.top;
+			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+			if (dy > 1 || (Math.abs(dy) < 1 && dx > 1)) {
+				// moved up the list (or to the left in the row): a climb
+				el.classList.add('climb');
+				setTimeout(() => el.classList.remove('climb'), 1600);
+			}
+			el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.3,.9,.3,1.08)' });
+		});
+	}
+
+	const posCls = (rank) => 'pos' + (rank <= 3 ? ' r' + rank : '');
+	const markIcon = { c: '✓', w: '✗', x: '–', p: '•', '': '' };
+
+	// ---------- Quizizz mode: live board ----------
+	let liveSig = '';
+	function drawLive(s) {
+		const live = s.live || { players: [], questions: [], done: 0, scored: 0 };
+		const n = s.player_count;
+		$('liveDone').textContent = live.done + ' / ' + n + ' peserta selesai';
+		$('liveBar').style.width = (n ? (live.done / n) * 100 : 0) + '%';
+		const all = n > 0 && live.done >= n;
+		$('allDone').classList.toggle('hidden', !all);
+		$('champBtn').classList.toggle('pulse', all);
+		$('liveScored').textContent = s.total + ' soal';
+		const sig = JSON.stringify(live) + tabs.live;
+		if (sig === liveSig) return;
+		liveSig = sig;
+		flip(
+			$('liveTop'),
+			// top 5: avatar and points only (no right/wrong here)
+			live.players.slice(0, 5).map((p) => ({
+				key: p.name,
+				cls: 'chip5',
+				html: `<span class="${posCls(p.rank)}">${p.rank}</span><span class="av">${avatar(p.avatar)}</span><span class="nm5">${esc(p.nickname)}</span><span class="pts">${fmt(p.score)}</span>`,
+			}))
+		);
+		if (!live.players.length) $('liveTop').innerHTML = '<div class="state">Belum ada pemain.</div>';
+		keepScroll($('liveDetail'), tabs.live === 'players' ? playersTable(live, true) : questionsList(live));
+	}
+
+	function accuracy(p, live) {
+		const marks = p.marks.filter((m, i) => m && !live.questions[i].poll);
+		const right = marks.filter((m) => m === 'c').length;
+		return marks.length ? Math.round((right / marks.length) * 100) : null;
+	}
+
+	function playersTable(live, running) {
+		if (!live.players.length) return '<div class="state">Belum ada pemain.</div>';
+		const head = `<tr><th>#</th><th>Peserta</th><th>Akurasi</th><th class="num">Poin</th>${running ? '<th>Status</th>' : ''}${live.questions.map((q) => `<th title="${esc(q.text)}">S${q.index + 1}</th>`).join('')}</tr>`;
+		const rows = live.players
+			.map((p) => {
+				const acc = accuracy(p, live);
+				const st = running ? `<td><span class="state ${p.done ? 'done' : ''}">${p.done ? 'Selesai' : p.progress + '/' + p.marks.length}</span></td>` : '';
+				return `<tr><td>${p.rank}</td><td><div class="who"><span class="av">${avatar(p.avatar)}</span><span>${esc(p.nickname)}</span></div></td><td><div class="acc"><span class="meter"><i style="width:${acc || 0}%"></i></span>${acc === null ? '–' : acc + '%'}</div></td><td class="num">${fmt(p.score)}</td>${st}${p.marks.map((m) => `<td><span class="mk ${m || 'e'}">${markIcon[m]}</span></td>`).join('')}</tr>`;
+			})
+			.join('');
+		const legend = '<div class="legend"><span><i class="dot c"></i>Benar</span><span><i class="dot w"></i>Salah</span><span><i class="dot x"></i>Tidak dijawab</span><span><i class="dot p"></i>Polling</span><span><i class="dot e"></i>Belum sampai</span></div>';
+		return `<div class="bdwrap"><table class="bdt"><thead>${head}</thead><tbody>${rows}</tbody></table></div>${legend}`;
+	}
+
+	function questionsList(live) {
+		return `<div class="bdwrap"><div class="qlist">${live.questions
+			.map((q) => {
+				const seen = q.right + q.wrong + q.none;
+				const pct = (v) => (seen ? (v / seen) * 100 : 0);
+				const bar = `<div class="stackbar"><i class="r" style="width:${pct(q.right)}%"></i><i class="w" style="width:${pct(q.wrong)}%"></i><i class="n" style="width:${pct(q.none)}%"></i></div>`;
+				const right = q.poll
+					? `<span class="pct" style="font-size:15px">Polling</span><span class="cnt">${q.right} suara</span>`
+					: `<span class="pct">${q.accuracy === null ? '–' : q.accuracy + '%'}</span><span class="cnt"><b class="r">✓ ${q.right}</b><b class="w">✗ ${q.wrong}</b><b>– ${q.none}</b></span>`;
+				return `<div class="qrow"><span class="qn">${q.index + 1}</span><div class="qt"><div>${esc(q.text)}</div>${bar}</div>${right}</div>`;
+			})
+			.join('')}</div></div>`;
+	}
+
+	// ---------- breakdown after the quiz (both modes) ----------
+	let detailSig = '';
+	function drawDetail(live, s) {
+		const sig = JSON.stringify(live) + tabs.detail;
+		if (sig === detailSig) return;
+		detailSig = sig;
+		const scoredQs = live.questions.filter((q) => !q.poll && q.accuracy !== null);
+		const avg = scoredQs.length ? Math.round(scoredQs.reduce((a, q) => a + q.accuracy, 0) / scoredQs.length) : null;
+		const hardest = scoredQs.slice().sort((a, b) => a.accuracy - b.accuracy)[0];
+		$('dSummary').innerHTML =
+			`<div class="sbox big">Akurasi kelas<b>${avg === null ? '–' : avg + '%'}</b><div class="acc"><span class="meter"><i style="width:${avg || 0}%"></i></span></div></div>` +
+			`<div class="sbox">Peserta<b>${live.players.length}</b></div><div class="sbox">Soal<b>${s.total}</b></div>` +
+			(hardest ? `<div class="sbox">Paling sulit<b>Soal ${hardest.index + 1}</b>${hardest.accuracy}% benar</div>` : '');
+		keepScroll($('dDetail'), tabs.detail === 'players' ? playersTable(live, false) : questionsList(live));
+	}
+
+	// redraw a table without losing where the host had scrolled to
+	function keepScroll(box, html) {
+		if (box.dataset.html === html) return;
+		box.dataset.html = html;
+		const w = box.querySelector('.bdwrap');
+		const top = w ? w.scrollTop : 0;
+		const left = w ? w.scrollLeft : 0;
+		box.innerHTML = html;
+		const n = box.querySelector('.bdwrap');
+		if (n) {
+			n.scrollTop = top;
+			n.scrollLeft = left;
+		}
+	}
+
+	document.querySelectorAll('.tabs').forEach((box) =>
+		box.addEventListener('click', (e) => {
+			const b = e.target.closest('button[data-tab]');
+			if (!b) return;
+			tabs[box.dataset.for] = b.dataset.tab;
+			box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+			liveSig = '';
+			detailSig = '';
+			if (state) render(state);
+		})
+	);
 
 	function drawLobby(players) {
 		const box = $('ptiles');
@@ -418,11 +710,39 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 	function row(p, i, showGain) {
 		const gain = showGain ? `<span class="gain ${p.gained ? '' : 'zero'}">+${fmt(p.gained)}</span>` : '';
 		const mv = showGain ? UI.movement(p.prev_rank, p.rank) || '<span class="move"></span>' : '';
-		return `<div class="row" style="animation-delay:${i * 0.07}s"><span class="pos">${p.rank}</span><span class="av">${avatar(p.avatar)}</span><span class="nm">${esc(p.nickname)}</span>${gain}${mv}<span>${fmt(p.score)}</span></div>`;
+		return `<div class="row" style="animation-delay:${i * 0.07}s"><span class="${posCls(p.rank)}">${p.rank}</span><span class="av">${avatar(p.avatar)}</span><span class="nm">${esc(p.nickname)}</span>${gain}${mv}<span>${fmt(p.score)}</span></div>`;
 	}
 
+	let boardTimer = 0;
 	function drawBoard(list) {
-		$('rows').innerHTML = list.length ? list.map((p, i) => row(p, i, true)).join('') : '<div class="card" style="text-align:center">Belum ada pemain.</div>';
+		const box = $('rows');
+		clearTimeout(boardTimer);
+		box.innerHTML = '';
+		if (!list.length) {
+			box.innerHTML = '<div class="card" style="text-align:center">Belum ada pemain.</div>';
+			return;
+		}
+		const before = list.filter((p) => p.prev_rank <= 5).sort((a, b) => a.prev_rank - b.prev_rank);
+		const after = list.filter((p) => p.rank <= 5).sort((a, b) => a.rank - b.rank);
+		const item = (p, rank, score, gain) => ({
+			key: p.name,
+			cls: 'row',
+			html: `<span class="${posCls(rank)}">${rank}</span><span class="av">${avatar(p.avatar)}</span><span class="nm">${esc(p.nickname)}</span>${gain ? `<span class="gain ${p.gained ? '' : 'zero'}">+${fmt(p.gained)}</span>${UI.movement(p.prev_rank, p.rank) || '<span class="move"></span>'}` : ''}<span class="sc">${fmt(score)}</span>`,
+		});
+		// first the order before this question, then everyone slides to their new place
+		flip(box, before.map((p) => item(p, p.prev_rank, p.score - p.gained, false)));
+		boardTimer = setTimeout(() => {
+			flip(box, after.map((p) => item(p, p.rank, p.score - p.gained, true)));
+			after.forEach((p) => {
+				const el = [...box.children].find((x) => x.dataset.key === p.name);
+				const sc = el && el.querySelector('.sc');
+				if (sc && p.gained) {
+					sc.textContent = fmt(p.score - p.gained);
+					UI.countUp(sc, p.score, 900);
+					el.dataset.html = ''; // its score text changed: draw it fresh next time
+				}
+			});
+		}, 1300);
 	}
 
 	function drawFinal(list) {
@@ -447,12 +767,16 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 		catch (e) { $('err').textContent = e.message; }
 	}
 
-	async function act(action, player) {
+	async function act(action, player, mode) {
 		if (busy) return;
 		if (action === 'end' && !confirm('Akhiri kuis sekarang?')) return;
 		if (action === 'kick' && !confirm('Keluarkan pemain ini?')) return;
+		if (action === 'finish' && state && state.live && state.live.done < state.player_count && !confirm('Masih ada peserta yang belum selesai. Tampilkan juara sekarang?')) return;
 		busy = true;
-		try { render(await UI.api('host_action', { session, action, player }, true)); }
+		const args = { session, action };
+		if (player) args.player = player;
+		if (mode) args.mode = mode;
+		try { render(await UI.api('host_action', args, true)); }
 		catch (e) { $('err').textContent = e.message; }
 		finally { busy = false; }
 	}
@@ -463,6 +787,12 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 	$('nextBtn').addEventListener('click', () => act('next'));
 	$('endBtn').addEventListener('click', () => act('end'));
 	$('closeBtn').addEventListener('click', () => window.close());
+	$('champBtn').addEventListener('click', () => act('finish'));
+	$('detailBtn').addEventListener('click', () => {
+		detailOpen = !detailOpen;
+		if (state) render(state);
+	});
+	document.querySelectorAll('#modeSw button').forEach((b) => b.addEventListener('click', () => act('mode', null, b.dataset.mode)));
 
 	setInterval(() => {
 		if (!state || state.status !== 'Question') return;

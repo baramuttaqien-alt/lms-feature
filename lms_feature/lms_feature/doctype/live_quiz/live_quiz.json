@@ -8,6 +8,7 @@
   "course",
   "column_break_main",
   "allow_guests",
+  "mode",
   "shuffle_questions",
   "shuffle_answers",
   "section_break_desc",
@@ -41,6 +42,14 @@
    "label": "Allow Guests",
    "default": "1",
    "description": "Players without an account can join with a nickname."
+  },
+  {
+   "fieldname": "mode",
+   "fieldtype": "Select",
+   "label": "Mode",
+   "options": "Kahoot\nQuizizz",
+   "default": "Kahoot",
+   "description": "Kahoot: the host moves everyone from question to question. Quizizz: each player answers at their own pace."
   },
   {
    "fieldname": "shuffle_questions",
@@ -78,7 +87,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-15 17:30:00.000000",
+ "modified": "2026-12-17 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "LMS Feature",
  "name": "Live Quiz",

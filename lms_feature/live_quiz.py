@@ -1,13 +1,22 @@
-"""SSB Live Quiz: a Kahoot-style quiz run by a host.
+"""SSB Live Quiz: a quiz run by a host, in one of two modes.
 
-Flow of a session:
+Kahoot mode (host-paced):
 
     Lobby -> Question -> Review -> Leaderboard -> Question -> ... -> Finished
 
 The host moves it along by hand: start, reveal (show the right answer and how
-everyone answered), leaderboard, next. Players join with the PIN and a
-nickname. Guests are welcome when the quiz allows it; a signed-in player plays
-the same way and the row keeps their user.
+everyone answered), leaderboard, next.
+
+Quizizz mode (self-paced):
+
+    Lobby -> Question (everyone plays at their own pace) -> Finished
+
+Each player gets the next question as soon as they answer, sees right or
+wrong at once, and waits when done. The host watches a live board and shows
+the champions when ready.
+
+Players join with the PIN and a nickname. Guests are welcome when the quiz
+allows it; a signed-in player plays the same way and the row keeps their user.
 
 Players are identified by the player id plus a random token handed out at
 join, kept in the browser. Nothing here trusts the browser for scores: points
@@ -29,6 +38,9 @@ from frappe.utils import cint, get_url, now_datetime, time_diff_in_seconds
 from lms_feature import quiz_types
 
 ACTIVE = ("Lobby", "Question", "Review", "Leaderboard")
+KAHOOT = "Kahoot"
+QUIZIZZ = "Quizizz"
+MODES = (KAHOOT, QUIZIZZ)
 HOST_ROLES = {"System Manager", "Moderator", "Course Creator"}
 GRACE_SECONDS = 1.5
 NICKNAME_MAX = 20
@@ -120,23 +132,30 @@ def _session(name: str) -> frappe._dict:
 			"question_started_at",
 			"allow_guests",
 			"questions_json",
+			"mode",
 		],
 		as_dict=True,
 	)
 	if not row:
 		frappe.throw(_("This quiz session does not exist."), frappe.DoesNotExistError)
 	row.questions = json.loads(row.questions_json or "[]")
+	row.mode = row.mode if row.mode in MODES else KAHOOT
 	return row
 
 
-def _elapsed(session) -> float:
-	if not session.question_started_at:
+def _self_paced(session) -> bool:
+	return session.mode == QUIZIZZ
+
+
+def _elapsed(row) -> float:
+	"""Seconds since the question opened, for the session (Kahoot) or a player (Quizizz)."""
+	if not row.question_started_at:
 		return 0.0
-	return max(time_diff_in_seconds(now_datetime(), session.question_started_at), 0.0)
+	return max(time_diff_in_seconds(now_datetime(), row.question_started_at), 0.0)
 
 
-def _time_left(session, question) -> int:
-	return max(int(round(question["time_limit"] - _elapsed(session))), 0)
+def _time_left(row, question) -> int:
+	return max(int(round(question["time_limit"] - _elapsed(row))), 0)
 
 
 def _can_host(session=None, quiz=None) -> bool:
@@ -165,7 +184,19 @@ def _player(session_name: str, player: str, token: str) -> frappe._dict:
 	row = frappe.db.get_value(
 		"Live Quiz Player",
 		player,
-		["name", "session", "nickname", "avatar", "user", "score", "correct_count", "token"],
+		[
+			"name",
+			"session",
+			"nickname",
+			"avatar",
+			"user",
+			"score",
+			"correct_count",
+			"token",
+			"current_index",
+			"question_started_at",
+			"finished_at",
+		],
 		as_dict=True,
 	)
 	if not row or row.session != session_name or not secrets.compare_digest(row.token or "", token or ""):
@@ -183,7 +214,7 @@ def _standings(s) -> list[dict]:
 		order_by="score desc, creation asc",
 	)
 	gained = {}
-	if s.status in ("Review", "Leaderboard", "Finished"):
+	if not _self_paced(s) and s.status in ("Review", "Leaderboard", "Finished"):
 		for a in frappe.get_all(
 			"Live Quiz Answer",
 			{"session": s.name, "question_index": s.current_index},
@@ -274,14 +305,99 @@ def _qr_image(url: str) -> str | None:
 		return None
 
 
+def _breakdown(s) -> dict:
+	"""Results per player (a mark for every question) and per question, for the host.
+
+	Marks: "c" right, "w" wrong, "p" poll answered, "x" not answered in time,
+	"" not reached yet.
+	"""
+	total = len(s.questions)
+	scored = _scored(s.questions)
+	players = frappe.get_all(
+		"Live Quiz Player",
+		{"session": s.name},
+		["name", "nickname", "avatar", "score", "correct_count", "current_index", "finished_at", "creation"],
+		order_by="score desc, creation asc",
+	)
+	answers = frappe.get_all(
+		"Live Quiz Answer",
+		{"session": s.name},
+		["player", "question_index", "is_correct", "choice"],
+	)
+	got = {(a.player, a.question_index): a for a in answers}
+
+	def reached(p, i: int) -> bool:
+		if s.status == "Lobby":
+			return False
+		if s.status == "Finished":
+			return True
+		if _self_paced(s):
+			return i < (p.current_index or 0)
+		return i < s.current_index or (i == s.current_index and s.status in ("Review", "Leaderboard"))
+
+	rows = []
+	per_q = [{"right": 0, "wrong": 0, "none": 0} for _ in range(total)]
+	for rank, p in enumerate(players, start=1):
+		marks = []
+		for i in range(total):
+			a = got.get((p.name, i))
+			if a is not None:
+				mark = "p" if i not in scored else ("c" if a.is_correct else "w")
+			elif reached(p, i):
+				mark = "x"
+			else:
+				mark = ""
+			marks.append(mark)
+			# a poll vote counts under "right": a poll has no wrong answer
+			bucket = {"c": "right", "p": "right", "w": "wrong", "x": "none"}.get(mark)
+			if bucket:
+				per_q[i][bucket] += 1
+		done = bool(p.finished_at) if _self_paced(s) else s.status == "Finished"
+		rows.append(
+			{
+				"name": p.name,
+				"nickname": p.nickname,
+				"avatar": p.avatar,
+				"score": p.score or 0,
+				"correct": p.correct_count or 0,
+				"rank": rank,
+				"marks": marks,
+				"progress": sum(1 for m in marks if m),
+				"done": done,
+			}
+		)
+	questions = []
+	for i, q in enumerate(s.questions):
+		c = per_q[i]
+		seen = c["right"] + c["wrong"] + c["none"]
+		questions.append(
+			{
+				"index": i,
+				"text": q.get("text", ""),
+				"type": q.get("type", "single"),
+				"poll": i not in scored,
+				**c,
+				"accuracy": round(c["right"] / seen * 100) if seen and i in scored else None,
+			}
+		)
+	return {
+		"players": rows,
+		"questions": questions,
+		"done": sum(1 for r in rows if r["done"]),
+		"scored": len(scored),
+	}
+
+
 # ------------------------------------------------------------------ host
 
 
 @frappe.whitelist(methods=["POST"])
-def create_session(quiz: str) -> dict:
+def create_session(quiz: str, mode: str | None = None) -> dict:
 	if not _can_host(quiz=quiz):
 		frappe.throw(_("You cannot host this quiz."), frappe.PermissionError)
 	doc = frappe.get_doc("Live Quiz", quiz)
+	if mode not in MODES:
+		mode = doc.get("mode") if doc.get("mode") in MODES else KAHOOT
 	questions = _snapshot(doc)
 	if not questions:
 		frappe.throw(_("This quiz has no questions."))
@@ -295,6 +411,7 @@ def create_session(quiz: str) -> dict:
 			"status": "Lobby",
 			"current_index": 0,
 			"allow_guests": doc.allow_guests,
+			"mode": mode,
 			"questions_json": json.dumps(questions),
 		}
 	)
@@ -318,6 +435,7 @@ def host_state(session: str) -> dict:
 	state = {
 		"session": s.name,
 		"title": s.quiz_title,
+		"mode": s.mode,
 		"pin": s.pin,
 		"status": s.status,
 		"index": s.current_index,
@@ -330,6 +448,12 @@ def host_state(session: str) -> dict:
 		state["qr"] = frappe.cache.get_value(
 			f"lms_feature:live_quiz_qr:{s.name}", generator=lambda: _qr_image(join_url)
 		)
+	if _self_paced(s) and s.status != "Lobby":
+		# One live board for the whole run: everyone is on their own question.
+		state["live"] = _breakdown(s)
+		if s.status == "Finished":
+			state["leaderboard"] = _standings(s)[:10]
+		return state
 	if s.status in ("Question", "Review", "Leaderboard") and 0 <= s.current_index < total:
 		q = s.questions[s.current_index]
 		state["question"] = q
@@ -347,19 +471,41 @@ def host_state(session: str) -> dict:
 			state["right"] = sum(1 for a in answers if a.is_correct)
 			state["no_answer"] = len(players) - len(answers)
 	if s.status in ("Leaderboard", "Finished"):
-		state["leaderboard"] = _standings(s)[:10]
+		standings = _standings(s)
+		# the top ten now, plus anyone who was in the top five before this question,
+		# so the screen can animate who moved up and who dropped out
+		state["leaderboard"] = [r for r in standings if r["rank"] <= 10 or r["prev_rank"] <= 5]
+	if s.status == "Finished":
+		state["leaderboard"] = standings[:10]
+		state["live"] = _breakdown(s)
 	return state
 
 
 @frappe.whitelist(methods=["POST"])
-def host_action(session: str, action: str, player: str | None = None) -> dict:
+def host_action(session: str, action: str, player: str | None = None, mode: str | None = None) -> dict:
 	s = _session(session)
 	_require_host(s)
 	total = len(s.questions)
 	now = now_datetime()
 	update = {}
+	self_paced = _self_paced(s)
 
-	if action == "start" and s.status == "Lobby":
+	if action == "mode" and s.status == "Lobby" and mode in MODES:
+		update = {"mode": mode}
+	elif action == "start" and s.status == "Lobby" and self_paced:
+		# everyone starts at question one; each player's clock starts when they see it
+		frappe.db.sql(
+			"""update `tabLive Quiz Player`
+			set current_index = 0, question_started_at = null, finished_at = null
+			where session = %s""",
+			s.name,
+		)
+		update = {"status": "Question", "current_index": 0, "question_started_at": now}
+	elif action == "finish" and self_paced and s.status == "Question":
+		update = {"status": "Finished", "ended_on": now}
+	elif action in ("reveal", "leaderboard", "next") and self_paced:
+		frappe.throw(_("In Quizizz mode players move on by themselves."))
+	elif action == "start" and s.status == "Lobby":
 		update = {"status": "Question", "current_index": 0, "question_started_at": now}
 	elif action == "reveal" and s.status == "Question":
 		update = {"status": "Review"}
@@ -476,18 +622,14 @@ def player_state(session: str, player: str, token: str) -> dict:
 		"avatar": p.avatar,
 		"score": p.score,
 	}
+	state["mode"] = s.mode
 	if s.status == "Lobby":
 		state["players"] = frappe.db.count("Live Quiz Player", {"session": session})
+	if _self_paced(s) and s.status == "Question":
+		return _self_state(s, p, state)
 	if s.status in ("Question", "Review", "Leaderboard") and 0 <= s.current_index < total:
 		q = s.questions[s.current_index]
-		state["question"] = {
-			"type": q.get("type", "single"),
-			"text": q["text"],
-			"image": q["image"],
-			"options": q["options"],
-			"time_limit": q["time_limit"],
-			"points": q.get("points", 1000),
-		}
+		state["question"] = _public_question(q)
 		state["time_left"] = _time_left(s, q)
 		mine = frappe.db.get_value(
 			"Live Quiz Answer",
@@ -525,29 +667,122 @@ def player_state(session: str, player: str, token: str) -> dict:
 	return state
 
 
+# ------------------------------------------------------------------ Quizizz mode (self-paced)
+
+
+def _public_question(q: dict) -> dict:
+	return {
+		"type": q.get("type", "single"),
+		"text": q["text"],
+		"image": q["image"],
+		"options": q["options"],
+		"time_limit": q["time_limit"],
+		"points": q.get("points", 1000),
+	}
+
+
+def _self_state(s, p, state: dict) -> dict:
+	"""A player's own place in a self-paced run: their question, or done and waiting."""
+	total = len(s.questions)
+	index = min(p.current_index or 0, total)
+	state["index"] = index
+	standings = _standings(s)
+	me = next((r for r in standings if r["name"] == p.name), None)
+	state["players"] = len(standings)
+	if me:
+		state["rank"] = me["rank"]
+		state["score"] = me["score"]
+	if index >= total:
+		state["self_done"] = True
+		state["correct_count"] = p.correct_count
+		state["scored"] = len(_scored(s.questions))
+		state["done_players"] = frappe.db.count(
+			"Live Quiz Player", {"session": s.name, "finished_at": ("is", "set")}
+		)
+		state["leaderboard"] = [
+			{k: r[k] for k in ("name", "nickname", "avatar", "score")} for r in standings[:5]
+		]
+		return state
+	q = s.questions[index]
+	state["question"] = _public_question(q)
+	state["opened"] = bool(p.question_started_at)
+	state["time_left"] = _time_left(p, q) if p.question_started_at else q["time_limit"]
+	state["answered"] = False
+	return state
+
+
+def _advance(s, p, now) -> None:
+	"""Move a player to their next question (not opened yet)."""
+	nxt = (p.current_index or 0) + 1
+	values = {"current_index": nxt, "question_started_at": None}
+	if nxt >= len(s.questions):
+		values["finished_at"] = now
+	frappe.db.set_value("Live Quiz Player", p.name, values, update_modified=False)
+
+
 @frappe.whitelist(allow_guest=True, methods=["POST"])
-def answer(session: str, player: str, token: str, index: int, choice: str | list) -> dict:
+def self_open(session: str, player: str, token: str) -> dict:
+	"""Start the clock on the player's current question; skip it when its time ran out."""
 	s = _session(session)
 	p = _player(session, player, token)
-	index = cint(index)
-	if s.status != "Question" or index != s.current_index:
+	if not _self_paced(s) or s.status != "Question":
+		return player_state(session, player, token)
+	total = len(s.questions)
+	index = p.current_index or 0
+	if index < total:
+		now = now_datetime()
+		q = s.questions[index]
+		if not p.question_started_at:
+			frappe.db.set_value("Live Quiz Player", p.name, "question_started_at", now, update_modified=False)
+		elif _elapsed(p) > q["time_limit"] + GRACE_SECONDS:
+			# time ran out without an answer: no points, on to the next one
+			_advance(s, p, now)
+			p = _player(session, player, token)
+			if (p.current_index or 0) < total:
+				frappe.db.set_value("Live Quiz Player", p.name, "question_started_at", now, update_modified=False)
+	return player_state(session, player, token)
+
+
+def _self_answer(s, p, index: int, choice) -> dict:
+	total = len(s.questions)
+	if s.status != "Question" or index != (p.current_index or 0) or index >= total:
 		frappe.throw(_("This question is closed."))
+	if not p.question_started_at:
+		frappe.throw(_("Open the question first."))
 	q = s.questions[index]
 	q.setdefault("type", "single")
 	choice, result = quiz_types.read_answer(q, choice)
 	correct = bool(result)
-	elapsed = _elapsed(s)
+	elapsed = _elapsed(p)
 	if elapsed > q["time_limit"] + GRACE_SECONDS:
 		frappe.throw(_("Time is up."))
-	if frappe.db.exists("Live Quiz Answer", {"session": session, "player": player, "question_index": index}):
-		return {"received": True}
-
 	points = points_for(correct, elapsed, q["time_limit"], q["points"])
+	if not _save_answer(s, p, index, choice, correct, points, elapsed):
+		return {"received": True}
+	_advance(s, p, now_datetime())
+	scored = _scored(s.questions)
+	return {
+		"received": True,
+		"self": True,
+		"poll": q.get("type") == "poll",
+		"is_correct": correct,
+		"points": points,
+		"correct": q["correct"] if q.get("type") != "short" else None,
+		"display": q.get("display", ""),
+		"streak": _streaks(s.name, p.name, index, scored)[0] if correct else 0,
+		"done": index + 1 >= total,
+	}
+
+
+def _save_answer(s, p, index: int, choice, correct: bool, points: int, elapsed: float) -> bool:
+	"""Store one answer and add its points. False when it was already answered."""
+	if frappe.db.exists("Live Quiz Answer", {"session": s.name, "player": p.name, "question_index": index}):
+		return False
 	row = frappe.get_doc(
 		{
 			"doctype": "Live Quiz Answer",
-			"session": session,
-			"player": player,
+			"session": s.name,
+			"player": p.name,
 			"nickname": p.nickname,
 			"question_index": index,
 			"choice": choice,
@@ -557,18 +792,39 @@ def answer(session: str, player: str, token: str, index: int, choice: str | list
 		}
 	)
 	try:
-		# The player token was checked above.
+		# The player token was checked by the caller.
 		row.insert(ignore_permissions=True)
 	except frappe.UniqueValidationError:
 		# A second tap that raced the first one: the first answer stands.
 		frappe.db.rollback()
 		frappe.clear_messages()
-		return {"received": True}
+		return False
 	# One statement, so two answers landing together never lose points.
 	frappe.db.sql(
 		"""update `tabLive Quiz Player`
 		set score = score + %s, correct_count = correct_count + %s
 		where name = %s""",
-		(points, 1 if correct else 0, player),
+		(points, 1 if correct else 0, p.name),
 	)
+	return True
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def answer(session: str, player: str, token: str, index: int, choice: str | list) -> dict:
+	s = _session(session)
+	p = _player(session, player, token)
+	index = cint(index)
+	if _self_paced(s):
+		return _self_answer(s, p, index, choice)
+	if s.status != "Question" or index != s.current_index:
+		frappe.throw(_("This question is closed."))
+	q = s.questions[index]
+	q.setdefault("type", "single")
+	choice, result = quiz_types.read_answer(q, choice)
+	correct = bool(result)
+	elapsed = _elapsed(s)
+	if elapsed > q["time_limit"] + GRACE_SECONDS:
+		frappe.throw(_("Time is up."))
+	points = points_for(correct, elapsed, q["time_limit"], q["points"])
+	_save_answer(s, p, index, choice, correct, points, elapsed)
 	return {"received": True}

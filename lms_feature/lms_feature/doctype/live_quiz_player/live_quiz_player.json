@@ -11,7 +11,11 @@
   "column_break_p",
   "score",
   "correct_count",
-  "token"
+  "token",
+  "section_break_self",
+  "current_index",
+  "question_started_at",
+  "finished_at"
  ],
  "fields": [
   {
@@ -69,11 +73,32 @@
    "label": "Token",
    "read_only": 1,
    "hidden": 1
+  },
+  {
+   "fieldname": "section_break_self",
+   "fieldtype": "Section Break",
+   "label": "Quizizz progress"
+  },
+  {
+   "fieldname": "current_index",
+   "fieldtype": "Int",
+   "label": "Current Question",
+   "default": "0"
+  },
+  {
+   "fieldname": "question_started_at",
+   "fieldtype": "Datetime",
+   "label": "Question Started At"
+  },
+  {
+   "fieldname": "finished_at",
+   "fieldtype": "Datetime",
+   "label": "Finished At"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-15 17:30:00.000000",
+ "modified": "2026-12-17 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "LMS Feature",
  "name": "Live Quiz Player",

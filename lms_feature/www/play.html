@@ -11,6 +11,7 @@
 <!-- csrf_token -->
 <script src="/assets/lms_feature/live_quiz/avatars.js?v={{ v }}"></script>
 <script src="/assets/lms_feature/live_quiz/ui.js?v={{ v }}"></script>
+<script src="/assets/lms_feature/live_quiz/music.js?v={{ v }}"></script>
 {% raw %}
 <style>
 :root {
@@ -88,6 +89,15 @@ input.pin { font-size: 34px; letter-spacing: 10px; }
 .link { background: none; border: 0; font: inherit; color: var(--maroon); font-weight: 800; margin-top: 12px; cursor: pointer; width: 100%; }
 .error { color: #b42318; font-weight: 800; min-height: 20px; margin-top: 10px; text-align: center; }
 
+.music { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); font-size: 18px; cursor: pointer; }
+.top .right { display: flex; align-items: center; gap: 8px; }
+.donecard { background: #fff; color: var(--ink); border-radius: 24px; padding: 16px; width: 100%; max-width: 440px; box-shadow: 0 14px 30px rgba(0,0,0,.2); }
+.donecard .stats { margin: 0 0 12px; }
+#vWaiting .lrow { text-align: left; }
+#vWaiting .stage { width: 120px; height: 120px; margin: 0 auto; }
+#vWaiting .stage .av { width: 96px; height: 96px; }
+#vWaiting .verdict { margin: 0; }
+
 /* avatar picker */
 .pick-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .pick-head .big { width: 84px; height: 84px; flex: none; animation: pop .4s cubic-bezier(.2,.9,.3,1.4); }
@@ -138,19 +148,19 @@ input.pin { font-size: 34px; letter-spacing: 10px; }
 .timer .num { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; font-size: 22px; }
 .timer.low .num { color: #ffd0d6; animation: shake .5s infinite; }
 @keyframes shake { 0%,100% { transform: none; } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
-.qcard { background: #fff; color: var(--ink); border-radius: 24px; padding: 18px; font-size: 19px; font-weight: 800; text-align: center; box-shadow: 0 14px 30px rgba(0,0,0,.2); line-height: 1.3; }
+.qcard { background: #fff; color: var(--ink); border-radius: 24px; padding: 18px; font-size: clamp(19px, 5.4vw, 26px); font-weight: 800; text-align: center; box-shadow: 0 14px 30px rgba(0,0,0,.2); line-height: 1.3; }
 .qcard img { display: block; max-width: 100%; max-height: 26vh; margin: 0 auto 12px; border-radius: 16px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 44vh; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; min-height: 52vh; }
 .tile {
-	position: relative; overflow: hidden; border: 0; border-radius: 24px; padding: 14px; font: inherit; font-size: 17px; font-weight: 800;
+	position: relative; overflow: hidden; border: 0; border-radius: 24px; padding: 16px; font: inherit; font-size: clamp(21px, 6vw, 30px); font-weight: 900; line-height: 1.15;
 	text-align: left; color: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; cursor: pointer;
 	transition: transform .1s, box-shadow .1s, opacity .2s;
 }
 .tile::before, .tile::after { content: ''; position: absolute; border-radius: 50%; border: 10px solid rgba(255,255,255,.12); pointer-events: none; }
 .tile::before { width: 120px; height: 120px; top: -50px; right: -40px; }
 .tile::after { width: 70px; height: 70px; bottom: -30px; left: -20px; border-width: 8px; }
-.tile .shape { width: 40px; height: 40px; border-radius: 14px; background: rgba(255,255,255,.22); display: grid; place-items: center; }
-.tile .shape svg { width: 22px; height: 22px; }
+.tile .shape { width: 50px; height: 50px; border-radius: 16px; background: rgba(255,255,255,.22); display: grid; place-items: center; }
+.tile .shape svg { width: 28px; height: 28px; }
 .tile .txt { position: relative; z-index: 1; }
 .A { background: linear-gradient(160deg, #ef4766, #a10f2c); box-shadow: 0 7px 0 #6e0a1e; }
 .tile.C .tick { border-color: rgba(28,25,23,.5); }
@@ -161,7 +171,7 @@ input.pin { font-size: 34px; letter-spacing: 10px; }
 .tf-yes { background: linear-gradient(160deg, #36d68e, #0f8a54); box-shadow: 0 7px 0 #0a5e39; }
 .tf-no { background: linear-gradient(160deg, #ef4766, #a10f2c); box-shadow: 0 7px 0 #6e0a1e; }
 .tiles.tf { grid-template-columns: 1fr; }
-.tiles.tf .tile { flex-direction: row; align-items: center; font-size: 24px; }
+.tiles.tf .tile { flex-direction: row; align-items: center; font-size: clamp(26px, 7vw, 34px); }
 .tiles.tf .tile .shape { width: 56px; height: 56px; }
 .tiles.tf .tile .txt, .tiles.order .tile .txt { flex: 1; text-align: left; }
 .tiles.tf .tile .shape svg { width: 32px; height: 32px; }
@@ -172,7 +182,7 @@ input.pin { font-size: 34px; letter-spacing: 10px; }
 .tile .num { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; background: #fff; color: var(--ink); font-weight: 900; display: none; place-items: center; z-index: 1; font-size: 18px; animation: pop .3s cubic-bezier(.2,.9,.3,1.6); }
 .tile.ordered .num { display: grid; }
 .tiles.order { grid-template-columns: 1fr; min-height: 0; flex: none; }
-.tiles.order .tile { flex-direction: row; align-items: center; min-height: 64px; padding: 12px 56px 12px 12px; }
+.tiles.order .tile { flex-direction: row; align-items: center; min-height: 70px; padding: 12px 56px 12px 12px; font-size: clamp(19px, 5.2vw, 24px); }
 .hint { text-align: center; font-weight: 800; opacity: .9; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; align-items: center; }
 .hint .pts { background: var(--gold); color: var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 13px; }
 .actions { display: flex; gap: 10px; }
@@ -263,7 +273,7 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 <body data-pin="{{ pin }}" data-name="{{ full_name | e }}" data-signed-in="{{ 1 if signed_in else 0 }}">
 <div class="top">
 	<div class="brand"><span class="spark">★</span><span><b>SSB</b> Live Quiz</span></div>
-	<div class="me" id="meChip" hidden><span class="av" id="meAv"></span><span id="meName"></span><span class="pts" id="mePts"></span></div>
+	<div class="right"><button class="music" id="musicBtn" type="button"></button><div class="me" id="meChip" hidden><span class="av" id="meAv"></span><span id="meName"></span><span class="pts" id="mePts"></span></div></div>
 </div>
 <main>
 	<section class="view" id="vPin">
@@ -320,8 +330,20 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		<div class="verdict" id="rText"></div>
 		<div class="gain" id="rGain"></div>
 		<div class="chips" id="rChips"></div>
-		<div class="rankcard"><div class="r" id="rRank"></div><div class="t" id="rRankT"></div></div>
+		<div class="rankcard" id="rRankCard"><div class="r" id="rRank"></div><div class="t" id="rRankT"></div></div>
 		<div class="answer-card" id="rAnswer"></div>
+	</section>
+
+	<section class="view center" id="vWaiting">
+		<div class="stage"><div class="ring"></div><div class="ring"></div><div class="av" id="wAv"></div></div>
+		<div class="verdict" style="font-size:30px">Kamu sudah selesai! 🎉</div>
+		<div class="donecard">
+			<div class="stats"><div class="stat s1"><b id="wScore">0</b>poin</div><div class="stat s2"><b id="wCorrect">0</b>benar</div><div class="stat s3"><b id="wRank">-</b>peringkat</div></div>
+			<div class="section-t">5 besar sementara</div>
+			<div class="list" id="wList"></div>
+		</div>
+		<div class="pill" id="wDone"></div>
+		<div style="opacity:.85;font-weight:700">Tunggu host menampilkan juara <span class="dots"><span></span><span></span><span></span></span></div>
 	</section>
 
 	<section class="view" id="vFinished">
@@ -350,7 +372,10 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 	const UI = window.SSBQuizUI;
 	const body = document.body;
 	const signedIn = body.dataset.signedIn === '1';
-	const views = ['vPin', 'vProfile', 'vLobby', 'vQuestion', 'vAnswered', 'vReview', 'vFinished'];
+	const views = ['vPin', 'vProfile', 'vLobby', 'vQuestion', 'vAnswered', 'vReview', 'vWaiting', 'vFinished'];
+	const MUSIC = window.SSBMusic;
+	MUSIC.button($('musicBtn'), 'ssb-live-quiz:music-player', false);
+	MUSIC.setVolume(0.12);
 	let current = '';
 	const show = (id) => {
 		if (current === id) return;
@@ -453,6 +478,7 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 	});
 
 	$('againBtn').addEventListener('click', () => {
+		MUSIC.stop();
 		if (me) localStorage.removeItem(storeKey(me.pin));
 		me = null; state = null; lastKey = ''; celebrated = '';
 		pinInput.value = '';
@@ -469,6 +495,12 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		$('meAv').innerHTML = avatar(me.avatar);
 		$('meName').textContent = s.nickname;
 		$('mePts').textContent = (s.score || 0).toLocaleString('id-ID');
+		if (s.mode) MUSIC.prefer(s.mode === 'Quizizz');
+		music(s);
+		if (s.mode === 'Quizizz' && s.status === 'Question') {
+			renderSelf(s);
+			return;
+		}
 		const key = s.status + ':' + s.index + ':' + (s.answered ? 1 : 0) + ':' + me.avatar;
 
 		if (s.status === 'Lobby') {
@@ -587,6 +619,17 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		if (!String(choice || '').trim()) return;
 		sending = true;
 		if (navigator.vibrate) navigator.vibrate(30);
+		if (state.mode === 'Quizizz') {
+			try {
+				const r = await UI.api('answer', { session: me.session, player: me.player, token: me.token, index: state.index, choice }, true);
+				selfFeedback(r.self ? r : { timeout: false, missed: true });
+			} catch (e) {
+				selfFeedback({ timeout: true });
+			} finally {
+				sending = false;
+			}
+			return;
+		}
 		try {
 			await UI.api('answer', { session: me.session, player: me.player, token: me.token, index: state.index, choice }, true);
 			state.answered = true;
@@ -601,6 +644,13 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		}
 	}
 
+	const ICO = {
+		none: '<svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="#57534e" stroke-width="2" stroke-linecap="round"/></svg>',
+		ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#16a36a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+		bad: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="#d42a4a" stroke-width="3.2" stroke-linecap="round"/></svg>',
+		poll: '<svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6" fill="none" stroke="#7c0d20" stroke-width="3.2" stroke-linecap="round"/></svg>',
+	};
+
 	function drawReview(s) {
 		const q = s.question || {};
 		const type = UI.typeOf(q);
@@ -608,12 +658,6 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		const ok = !!s.is_correct;
 		const none = !s.answered;
 		mood(poll ? (none ? 'idle' : '') : none ? 'idle' : ok ? 'good' : 'bad');
-		const ICO = {
-			none: '<svg viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="#57534e" stroke-width="2" stroke-linecap="round"/></svg>',
-			ok: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#16a36a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-			bad: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="#d42a4a" stroke-width="3.2" stroke-linecap="round"/></svg>',
-			poll: '<svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6" fill="none" stroke="#7c0d20" stroke-width="3.2" stroke-linecap="round"/></svg>',
-		};
 		$('rIco').innerHTML = none ? ICO.none : poll ? ICO.poll : ok ? ICO.ok : ICO.bad;
 		$('rAv').innerHTML = avatar(me.avatar);
 		$('rText').textContent = none ? 'Waktu habis' : poll ? 'Suaramu tercatat!' : ok ? 'Benar!' : 'Belum tepat';
@@ -625,6 +669,7 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		const mv = UI.movement(s.prev_rank, s.rank);
 		if (mv) chips += `<span class="chip">${s.rank < s.prev_rank ? 'Naik' : 'Turun'} ${mv}</span>`;
 		$('rChips').innerHTML = chips;
+		$('rRankCard').style.display = '';
 		$('rRank').textContent = '#' + s.rank;
 		$('rRankT').innerHTML = `<b>${(s.score || 0).toLocaleString('id-ID')} poin</b>Peringkat ${s.rank} dari ${s.players} pemain`;
 		const card = $('rAnswer');
@@ -669,9 +714,129 @@ body.good .gain { color: #fff; text-shadow: 0 3px 0 rgba(0,0,0,.15); }
 		if (celebrated !== 'end') { celebrated = 'end'; UI.confetti(s.rank <= 3 ? 6000 : 3500, s.rank <= 3 ? 220 : 120); }
 	}
 
+	// ---------- self-paced (Quizizz mode) ----------
+	let holdUntil = 0; // feedback stays on screen until then
+	let opening = false;
+	let timedOut = -1;
+	let timedOutAt = 0;
+
+	function renderSelf(s) {
+		if (sending || Date.now() < holdUntil) return;
+		mood('');
+		if (s.self_done) {
+			drawWaiting(s);
+			show('vWaiting');
+			lastKey = 'self:done';
+			return;
+		}
+		if (!s.opened) {
+			openNext();
+			return;
+		}
+		timerTotal = s.question.time_limit || 20;
+		timerEnd = Date.now() + (s.time_left || 0) * 1000;
+		const key = 'self:' + s.index;
+		if (key !== lastKey) {
+			drawQuestion(s);
+			lastKey = key;
+		}
+		show('vQuestion');
+	}
+
+	async function openNext() {
+		if (opening || !me) return;
+		opening = true;
+		try {
+			const s = await UI.api('self_open', { session: me.session, player: me.player, token: me.token }, true);
+			opening = false;
+			render(s);
+		} catch (e) {
+			opening = false;
+		}
+	}
+
+	function selfFeedback(r) {
+		const q = (state && state.question) || {};
+		const type = UI.typeOf(q);
+		const poll = !!r.poll;
+		const ok = !!r.is_correct;
+		const none = !!r.timeout || !!r.missed;
+		mood(none ? 'idle' : poll ? '' : ok ? 'good' : 'bad');
+		$('rIco').innerHTML = none ? ICO.none : poll ? ICO.poll : ok ? ICO.ok : ICO.bad;
+		$('rAv').innerHTML = avatar(me.avatar);
+		$('rText').textContent = none ? 'Waktu habis' : poll ? 'Suaramu tercatat!' : ok ? 'Benar!' : 'Belum tepat';
+		if (poll || none) $('rGain').textContent = none ? '+0' : '';
+		else if (ok) UI.countUp($('rGain'), r.points || 0, 700, '+');
+		else $('rGain').textContent = '+0';
+		$('rChips').innerHTML = ok && r.streak >= 2 ? `<span class="chip flame">${UI.icon('flame')}${r.streak}x beruntun</span>` : '';
+		$('rRankCard').style.display = 'none';
+		const card = $('rAnswer');
+		card.style.display = poll || none || ok || !r.display ? 'none' : '';
+		if (type === 'single' || type === 'truefalse') {
+			card.className = 'answer-card ' + UI.tileClass(type, r.correct);
+			card.innerHTML = `<span class="shape">${UI.shape(type, r.correct)}</span><span>Jawaban benar: ${UI.esc(r.display || '')}</span>`;
+		} else {
+			card.className = 'answer-card plain';
+			card.innerHTML = `<span>Jawaban benar: ${UI.esc(r.display || '')}</span>`;
+		}
+		if (ok) UI.confetti(1100, 50);
+		show('vReview');
+		lastKey = 'self:feedback';
+		const wait = ok || poll ? 1500 : 2300;
+		holdUntil = Date.now() + wait;
+		setTimeout(() => {
+			holdUntil = 0;
+			if (r.done) poll();
+			else openNext();
+		}, wait);
+	}
+
+	function drawWaiting(s) {
+		$('wAv').innerHTML = avatar(me.avatar);
+		$('wScore').textContent = (s.score || 0).toLocaleString('id-ID');
+		$('wCorrect').textContent = (s.correct_count || 0) + '/' + (s.scored ?? s.total);
+		$('wRank').textContent = '#' + (s.rank || '-');
+		$('wDone').textContent = (s.done_players || 0) + ' dari ' + (s.players || 0) + ' peserta sudah selesai';
+		$('wList').innerHTML = (s.leaderboard || [])
+			.map((r, i) => `<div class="lrow ${r.name === me.player ? 'mine' : ''}"><span class="pos">${i + 1}</span><span class="av">${avatar(r.avatar)}</span><span class="nm">${UI.esc(r.nickname)}</span><span>${r.score.toLocaleString('id-ID')}</span></div>`)
+			.join('');
+	}
+
+	// ---------- music ----------
+	let fanfared = false;
+	function music(s) {
+		if (s.status === 'Finished') {
+			MUSIC.stop();
+			if (!fanfared) {
+				fanfared = true;
+				MUSIC.fanfare();
+			}
+			return;
+		}
+		fanfared = false;
+		const playing = s.status === 'Question' && !(s.answered || s.self_done);
+		MUSIC.play(playing ? 'game' : 'lobby');
+	}
+
 	// ---------- timer ----------
 	setInterval(() => {
 		if (!state || state.status !== 'Question' || state.answered) return;
+		if (state.mode === 'Quizizz') {
+			if (state.self_done || Date.now() < holdUntil || current !== 'vQuestion') return;
+			const leftMs = Math.max(0, timerEnd - Date.now());
+			$('timerNum').textContent = Math.ceil(leftMs / 1000);
+			$('timerArc').style.strokeDashoffset = (163.4 * (1 - leftMs / (timerTotal * 1000))).toFixed(1);
+			$('timer').classList.toggle('low', leftMs <= 5000);
+			if (leftMs === 0 && !sending && timedOut !== state.index) {
+				timedOut = state.index;
+				timedOutAt = Date.now();
+				selfFeedback({ timeout: true });
+			} else if (leftMs === 0 && timedOut === state.index && Date.now() - timedOutAt > 2500) {
+				timedOutAt = Date.now(); // the server had not skipped it yet: ask again
+				openNext();
+			}
+			return;
+		}
 		const leftMs = Math.max(0, timerEnd - Date.now());
 		const left = Math.ceil(leftMs / 1000);
 		$('timerNum').textContent = left;

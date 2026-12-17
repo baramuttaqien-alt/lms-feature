@@ -17,7 +17,7 @@ QUESTION_FIELDS = (
 	+ [f"option_{k}" for k in KEYS]
 	+ [f"correct_{k}" for k in KEYS]
 )
-QUIZ_FIELDS = ["title", "description", "allow_guests", "shuffle_questions", "shuffle_answers"]
+QUIZ_FIELDS = ["title", "description", "allow_guests", "shuffle_questions", "shuffle_answers", "mode"]
 
 
 def _is_admin() -> bool:
@@ -43,7 +43,7 @@ def _sessions(filters: dict, limit: int) -> list[dict]:
 	rows = frappe.get_all(
 		"Live Quiz Session",
 		filters,
-		["name", "quiz", "quiz_title", "status", "pin", "creation", "ended_on", "host"],
+		["name", "quiz", "quiz_title", "status", "pin", "creation", "ended_on", "host", "mode"],
 		order_by="creation desc",
 		limit=limit,
 	)
@@ -70,7 +70,7 @@ def get_overview() -> dict:
 		quizzes = frappe.get_all(
 			"Live Quiz",
 			_quiz_filters(),
-			["name", "title", "description", "modified", "owner", "allow_guests"],
+			["name", "title", "description", "modified", "owner", "allow_guests", "mode"],
 			order_by="modified desc",
 		)
 		names = [q.name for q in quizzes]
