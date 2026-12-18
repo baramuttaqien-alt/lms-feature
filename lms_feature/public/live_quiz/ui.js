@@ -1,5 +1,9 @@
 /* Shared pieces for the SSB Live Quiz screens: confetti, badges, shapes. */
 (function () {
+	const script = document.currentScript;
+	const src = (script && script.src) || '/assets/lms_feature/live_quiz/ui.js';
+	const VER = (src.match(/[?&]v=([^&#]+)/) || [])[1];
+	const img = (path) => src.replace(/[?#].*$/, '').replace(/[^/]*$/, '') + 'img/' + path + (VER ? '?v=' + VER : '');
 	const COLORS = ['#f5c518', '#7c0d20', '#ffffff', '#2fcf86', '#ff8a1f', '#3d8bff', '#d42a4a'];
 
 	// A canvas over the page that rains confetti for `ms` milliseconds.
@@ -80,13 +84,8 @@
 		requestAnimationFrame(step);
 	}
 
-	// Shapes for the answers, so colour is never the only cue.
-	const SHAPES = {
-		A: '<svg viewBox="0 0 24 24"><path d="M12 3 22 20H2Z" fill="currentColor"/></svg>',
-		B: '<svg viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12Z" fill="currentColor"/></svg>',
-		C: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/></svg>',
-		D: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="currentColor"/></svg>',
-	};
+	// Shapes for the answers, so colour is never the only cue (3D art from the asset pack).
+	const SHAPES = Object.fromEntries(['A', 'B', 'C', 'D'].map((k) => [k, `<img class="shp" src="${img('props/shape_' + k.toLowerCase() + '.webp')}" alt="" draggable="false">`]));
 
 	const ICON = {
 		trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0Z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M8.5 20h7 M10 17h4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -100,22 +99,23 @@
 	};
 	const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name] || ''}</svg>`;
 
+	// art: a 3D badge from the asset pack; the others keep a drawn icon on a coloured disc
 	const BADGES = {
-		juara: { label: 'Juara 1', hint: 'Skor tertinggi', icon: 'trophy', bg: ['#ffd84d', '#f29d00'] },
-		podium: { label: 'Podium', hint: 'Masuk 3 besar', icon: 'medal', bg: ['#ff7a8a', '#c4102b'] },
+		juara: { label: 'Juara 1', hint: 'Skor tertinggi', icon: 'trophy', art: 'trophy', bg: ['#ffd84d', '#f29d00'] },
+		podium: { label: 'Podium', hint: 'Masuk 3 besar', icon: 'medal', art: 'medal', bg: ['#ff7a8a', '#c4102b'] },
 		sempurna: { label: 'Sempurna', hint: 'Semua jawaban benar', icon: 'star', bg: ['#9b7bff', '#5b3fd1'] },
-		beruntun: { label: 'Beruntun', hint: '3+ benar berturut-turut', icon: 'flame', bg: ['#ffae5c', '#f05a00'] },
+		beruntun: { label: 'Beruntun', hint: '3+ benar berturut-turut', icon: 'flame', art: 'fire', bg: ['#ffae5c', '#f05a00'] },
 		kilat: { label: 'Kilat', hint: 'Jawaban benar tercepat', icon: 'bolt', bg: ['#5aa8ff', '#1f5fd1'] },
-		aktif: { label: 'Aktif', hint: 'Menjawab semua soal', icon: 'check', bg: ['#34d399', '#0f8a56'] },
+		aktif: { label: 'Aktif', hint: 'Menjawab semua soal', icon: 'check', art: 'check', bg: ['#34d399', '#0f8a56'] },
 	};
 
 	function badge(key) {
 		const b = BADGES[key];
 		if (!b) return '';
-		return (
-			`<div class="badge"><div class="badge-ico" style="background:radial-gradient(circle at 32% 25%, ${b.bg[0]}, ${b.bg[1]})">${icon(b.icon)}</div>` +
-			`<div class="badge-l">${b.label}</div><div class="badge-h">${b.hint}</div></div>`
-		);
+		const ico = b.art
+			? `<div class="badge-ico art"><img src="${img('props/' + b.art + '.webp')}" alt="" draggable="false"></div>`
+			: `<div class="badge-ico" style="background:radial-gradient(circle at 32% 25%, ${b.bg[0]}, ${b.bg[1]})">${icon(b.icon)}</div>`;
+		return `<div class="badge">${ico}<div class="badge-l">${b.label}</div><div class="badge-h">${b.hint}</div></div>`;
 	}
 
 	function movement(prev, now) {
@@ -185,5 +185,5 @@
 			.join('');
 	}
 
-	window.SSBQuizUI = { confetti, countUp, SHAPES, icon, badge, BADGES, movement, esc, api, tileClass, shape, TYPES, typeOf, summary };
+	window.SSBQuizUI = { confetti, countUp, SHAPES, icon, badge, BADGES, movement, esc, api, tileClass, shape, TYPES, typeOf, summary, img };
 })();
